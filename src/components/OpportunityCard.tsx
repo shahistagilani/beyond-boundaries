@@ -26,7 +26,7 @@ export function OpportunityCard({ opportunity }: Props) {
         </Link>
       </h2>
       <p className="mt-2 text-sm font-bold text-muted">{opportunity.offered_by}</p>
-      <p className="mt-4 text-[0.98rem] leading-relaxed">{opportunity.eligibility_notes ?? opportunity.summary}</p>
+      <p className="mt-4 text-[0.98rem] leading-relaxed">{opportunity.summary ?? opportunity.eligibility_notes}</p>
       <dl className="mt-5 grid gap-3 text-sm">
         <div>
           <dt className="font-extrabold">Funding</dt>
@@ -36,6 +36,12 @@ export function OpportunityCard({ opportunity }: Props) {
           <dt className="font-extrabold">Deadline</dt>
           <dd className={state === 'soon' ? 'font-extrabold text-accent-dark' : 'text-muted'}>
             {formatDeadline(opportunity)}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-extrabold">Location</dt>
+          <dd className="text-muted">
+            {[opportunity.location_mode?.label, opportunity.country].filter(Boolean).join(', ') || 'Check official site'}
           </dd>
         </div>
         <div>

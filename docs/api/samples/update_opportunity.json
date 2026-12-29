@@ -1,0 +1,6 @@
+{
+  "title": "Sample test opportunity updated",
+  "summary": "Updated draft listing used only for API examples.",
+  "description": "The smoke test patches this draft and then soft-deletes it.",
+  "is_verified": true
+}

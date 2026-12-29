@@ -111,7 +111,7 @@ class OpportunityListResponse(BaseModel):
 
 class OpportunitySearchResponse(OpportunityListResponse):
     query: str = Field(description="The natural-language query that was ranked.")
-    ranking: str = Field(description="vector when embeddings were used, otherwise full_text.")
+    ranking: str = Field(description="hybrid when embeddings and keyword rank were combined, otherwise full_text.")
 
 
 class OpportunityWrite(BaseModel):

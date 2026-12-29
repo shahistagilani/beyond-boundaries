@@ -1,10 +1,11 @@
 """FastAPI application for Beyond Boundaries."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from beyond_api.db import get_engine
+from beyond_api.oidc import reset_request_oidc_token, set_request_oidc_token
 from beyond_api.routers import admin, lookups, opportunities
 from beyond_api.schemas import HealthResponse
 
@@ -29,6 +30,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def capture_vercel_oidc(request: Request, call_next):
+    token = request.headers.get("x-vercel-oidc-token")
+    handle = set_request_oidc_token(token)
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_oidc_token(handle)
 
 app.include_router(lookups.router, prefix="/api/v1")
 app.include_router(opportunities.router, prefix="/api/v1")

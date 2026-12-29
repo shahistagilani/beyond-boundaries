@@ -1,0 +1,18 @@
+{
+  "slug": "sample-test-opportunity",
+  "title": "Sample test opportunity",
+  "category_code": "scholarship",
+  "status_code": "draft",
+  "official_url": "https://example.com/sample-test-opportunity",
+  "summary": "A draft listing used only for API examples and smoke tests.",
+  "description": "This sample stays in draft so it never appears on the public catalogue.\n\nIt exists so create, update, and delete examples can run safely.",
+  "offered_by": "Beyond Boundaries test",
+  "education_levels": "School, Undergraduate",
+  "eligibility_notes": "Sample only. Not a real programme.",
+  "funding_type_code": "partial",
+  "funding_amount": "Sample amount, not a real award.",
+  "country": "India",
+  "location_mode_code": "online",
+  "tags": "sample, test, draft",
+  "timeline_notes": "Check official site. This is test data."
+}

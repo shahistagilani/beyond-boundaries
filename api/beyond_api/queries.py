@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from beyond_api.embeddings import embed_query, embeddings_configured
+from beyond_api.embeddings import backfill_missing_embeddings, embed_query, embeddings_configured
 from beyond_api.lifecycle import still_open_clause
 from beyond_api.lookups import lookup_by_code
 from beyond_api.models import Category, FundingType, LocationMode, Opportunity, Status
@@ -123,7 +123,22 @@ def search_opportunities(
     count_base = apply_filters(select(func.count()).select_from(Opportunity), session, filters)
 
     ranking = "full_text"
+    if embeddings_configured():
+        missing = session.scalar(
+            apply_filters(
+                select(func.count()).select_from(Opportunity).where(Opportunity.embedding.is_(None)),
+                session,
+                filters,
+            )
+        )
+        if missing:
+            backfill_missing_embeddings(session, limit=20)
+
     query_vector = embed_query(query) if embeddings_configured() else None
+    ts_query = func.websearch_to_tsquery("english", query)
+    keyword_rank = func.ts_rank(Opportunity.search_vector, ts_query)
+    text_match = _text_match(query, ts_query)
+
     if query_vector is not None:
         has_vectors = session.scalar(
             apply_filters(
@@ -133,33 +148,62 @@ def search_opportunities(
             )
         )
         if has_vectors:
-            ranking = "vector"
+            ranking = "hybrid"
+            distance = Opportunity.embedding.cosine_distance(query_vector)
+            vector_score = 1 - distance
+            hybrid_score = (vector_score * 0.7) + (keyword_rank * 0.3)
             stmt = base.order_by(
-                Opportunity.embedding.cosine_distance(query_vector).asc().nulls_last(),
+                hybrid_score.desc().nulls_last(),
                 Opportunity.title.asc(),
             )
             total = int(session.scalar(count_base) or 0)
             rows = list(session.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).unique())
             return rows, total, ranking
 
-    ts_query = func.plainto_tsquery("english", query)
-    like = f"%{query}%"
-    text_match = or_(
-        Opportunity.search_vector.op("@@")(ts_query),
-        Opportunity.title.ilike(like),
-        Opportunity.summary.ilike(like),
-        Opportunity.offered_by.ilike(like),
-        Opportunity.tags.ilike(like),
-        Opportunity.eligibility_notes.ilike(like),
-        Opportunity.education_levels.ilike(like),
-        Opportunity.category.has(Category.label.ilike(like)),
-        Opportunity.category.has(Category.code.ilike(like)),
-    )
     stmt = base.where(text_match).order_by(
-        func.ts_rank(Opportunity.search_vector, ts_query).desc(),
+        keyword_rank.desc(),
         Opportunity.title.asc(),
     )
     count_stmt = count_base.where(text_match)
     total = int(session.scalar(count_stmt) or 0)
     rows = list(session.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).unique())
     return rows, total, ranking
+
+
+def _text_match(query: str, ts_query):
+    like = f"%{query}%"
+    clauses = [
+        Opportunity.search_vector.op("@@")(ts_query),
+        Opportunity.title.ilike(like),
+        Opportunity.summary.ilike(like),
+        Opportunity.description.ilike(like),
+        Opportunity.offered_by.ilike(like),
+        Opportunity.tags.ilike(like),
+        Opportunity.eligibility_notes.ilike(like),
+        Opportunity.education_levels.ilike(like),
+        Opportunity.country.ilike(like),
+        Opportunity.category.has(Category.label.ilike(like)),
+        Opportunity.category.has(Category.code.ilike(like)),
+    ]
+    tokens = [token for token in query.replace(",", " ").split() if len(token) > 2]
+    for token in tokens[:8]:
+        token_like = f"%{token}%"
+        clauses.extend(
+            [
+                Opportunity.title.ilike(token_like),
+                Opportunity.summary.ilike(token_like),
+                Opportunity.description.ilike(token_like),
+                Opportunity.tags.ilike(token_like),
+                Opportunity.country.ilike(token_like),
+            ]
+        )
+    if "america" in query.lower() or "usa" in query.lower() or "u.s." in query.lower():
+        clauses.extend(
+            [
+                Opportunity.country.ilike("%United States%"),
+                Opportunity.tags.ilike("%USA%"),
+                Opportunity.description.ilike("%United States%"),
+                Opportunity.summary.ilike("%United States%"),
+            ]
+        )
+    return or_(*clauses)
