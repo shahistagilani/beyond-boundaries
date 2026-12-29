@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { LogoMark } from './Art'
 
 const links = [
   { to: '/explore', label: 'Explore' },
@@ -16,19 +17,20 @@ export function Layout() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
-            Beyond Boundaries
+      <header className="sticky top-0 z-30 border-b-[3px] border-ink bg-sun">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <NavLink to="/" className="flex min-w-0 items-center gap-2 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+            <LogoMark className="h-10 w-10 shrink-0" />
+            <span className="truncate">Beyond Boundaries</span>
           </NavLink>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-2 md:flex" aria-label="Primary">
             {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 className={({ isActive }) =>
-                  `rounded-full px-3 py-2 text-sm font-semibold ${
-                    isActive ? 'bg-ink text-paper' : 'text-ink hover:bg-paper-2'
+                  `rounded-full border-[3px] border-ink px-3 py-1.5 text-sm font-extrabold ${
+                    isActive ? 'bg-ink text-paper' : 'bg-card hover:bg-paper'
                   }`
                 }
               >
@@ -38,7 +40,7 @@ export function Layout() {
           </nav>
           <button
             type="button"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line md:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-ink bg-card md:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((value) => !value)}
@@ -50,16 +52,16 @@ export function Layout() {
           </button>
         </div>
         {open ? (
-          <nav id="mobile-nav" className="border-t border-line px-4 py-3 md:hidden" aria-label="Primary">
-            <div className="flex flex-col gap-1">
+          <nav id="mobile-nav" className="border-t-[3px] border-ink bg-paper px-4 py-3 md:hidden" aria-label="Primary">
+            <div className="flex flex-col gap-2">
               {links.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-2xl px-3 py-3 text-base font-semibold ${
-                      isActive ? 'bg-ink text-paper' : 'hover:bg-paper-2'
+                    `rounded-2xl border-[3px] border-ink px-3 py-3 text-base font-extrabold ${
+                      isActive ? 'bg-ink text-paper' : 'bg-card'
                     }`
                   }
                 >
@@ -73,15 +75,18 @@ export function Layout() {
       <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t border-line">
+      <footer className="border-t-[3px] border-ink bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
-            <p className="font-display text-2xl font-semibold">Beyond Boundaries</p>
-            <p className="mt-2 max-w-md text-sm text-muted">
-              A public guide to learning opportunities for students in India. Always confirm details on the official page before you apply.
+            <p className="flex items-center gap-2 font-display text-2xl font-extrabold">
+              <LogoMark className="h-10 w-10" />
+              Beyond Boundaries
+            </p>
+            <p className="mt-2 max-w-md text-sm text-[#f3e7d4]">
+              A cheerful map of learning opportunities for students in India. The official page is still the boss, so check it before you apply.
             </p>
           </div>
-          <div className="flex flex-wrap gap-4 text-sm font-semibold">
+          <div className="flex flex-wrap gap-4 text-sm font-extrabold">
             <NavLink to="/explore">Explore</NavLink>
             <NavLink to="/about">About</NavLink>
             <NavLink to="/submit">Submit an opportunity</NavLink>
