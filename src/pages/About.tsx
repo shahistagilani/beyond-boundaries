@@ -9,10 +9,10 @@ export function About() {
       <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">A shorter path to the official page</h1>
       <div className="mt-8 space-y-5 text-lg leading-relaxed text-muted">
         <p>
-          Aage is a public guide for high school and university students in India, roughly ages 14 to 25. It gathers scholarships, grants, exchanges, fellowships, conferences, Model UN, internships and externships in one list.
+          Beyond Boundaries is a public guide for high school and university students in India, roughly ages 14 to 25. It gathers scholarships, grants, exchanges, fellowships, conferences, Model UN, internships and externships in one list.
         </p>
         <p>
-          Every listing points to the organiser’s own page. Aage does not run applications, charge students, or promise that a programme is open. If a deadline or amount was not confirmed from an official source, the listing says “Check official site”.
+          Every listing points to the organiser’s own page. Beyond Boundaries does not run applications, charge students, or promise that a programme is open. If a deadline or amount was not confirmed from an official source, the listing says “Check official site”.
         </p>
         <p>
           The catalogue currently holds {opportunities.length} opportunities. Each one has a last-verified date. This set was checked on {formatVerified(LAST_CATALOGUE_CHECK)}.

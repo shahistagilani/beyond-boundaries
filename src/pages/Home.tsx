@@ -28,7 +28,7 @@ const problems = [
   {
     n: '04',
     title: 'There is rarely a guide nearby',
-    body: 'Not every student has a counsellor who tracks exchanges, grants and internships. Aage puts the official starting point in one calm list.',
+    body: 'Not every student has a counsellor who tracks exchanges, grants and internships. Beyond Boundaries puts the official starting point in one calm list.',
   },
 ]
 

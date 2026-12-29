@@ -18,8 +18,8 @@ export function Layout() {
       </a>
       <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="font-display text-2xl font-semibold tracking-tight">
-            Aage
+          <NavLink to="/" className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+            Beyond Boundaries
           </NavLink>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {links.map((link) => (
@@ -76,7 +76,7 @@ export function Layout() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
-            <p className="font-display text-2xl font-semibold">Aage</p>
+            <p className="font-display text-2xl font-semibold">Beyond Boundaries</p>
             <p className="mt-2 max-w-md text-sm text-muted">
               A public guide to learning opportunities for students in India. Always confirm details on the official page before you apply.
             </p>

@@ -8,7 +8,7 @@ export function Submit() {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const text = [
-      'Opportunity suggestion for Aage',
+      'Opportunity suggestion for Beyond Boundaries',
       `Title: ${String(data.get('title') ?? '')}`,
       `Organiser: ${String(data.get('organiser') ?? '')}`,
       `Official URL: ${String(data.get('url') ?? '')}`,

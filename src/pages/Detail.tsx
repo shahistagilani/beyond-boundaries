@@ -95,7 +95,7 @@ export function Detail() {
       </dl>
 
       <p className="mt-10 rounded-3xl bg-paper-2 p-5 text-sm text-muted">
-        Aage does not accept applications. Use the official page, and treat every date and amount as something to re-check before you apply.
+        Beyond Boundaries does not accept applications. Use the official page, and treat every date and amount as something to re-check before you apply.
       </p>
     </article>
   )
