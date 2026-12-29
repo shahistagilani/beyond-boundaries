@@ -35,9 +35,10 @@ API docs: [http://127.0.0.1:8000/api/docs](http://127.0.0.1:8000/api/docs)
 
 ```bash
 cd api && ../.venv/bin/python -m pytest
+python scripts/check_schema_sql.py
 ```
 
-Tests use a local database named `beyond_boundaries_test`.
+Tests use a local database named `beyond_boundaries_test`. The schema check applies `db/schema.sql` to a fresh database and compares it with a database migrated by Alembic.
 
 ## Build
 
@@ -56,6 +57,24 @@ Lookup tables, each with `id`, `code` (unique), `label`, `sort_order`, `is_activ
 - `eligibility_bases`: merit, need, merit_and_need, open
 
 `opportunities` stores one row per listing. Required fields: `id`, `slug`, `title`, `category_id`, `status_id`, `official_url`, `created_by`, `created_at`, `updated_at`, plus boolean flags `women_only`, `is_rolling`, `is_verified`. Everything else is nullable, including `application_deadline` (null means check the official site). Search uses a generated `search_vector` and a nullable pgvector `embedding`. Soft delete uses `deleted_at`. There are no database enums, array columns, or join tables.
+
+The same schema is checked in as plain SQL so it can be recreated without Alembic:
+
+```bash
+psql "$DATABASE_URL" -f db/schema.sql
+psql "$DATABASE_URL" -f db/seed_lookups.sql
+psql "$DATABASE_URL" -f db/seed_opportunities.sql
+```
+
+`db/schema.sql` is generated from a database migrated with Alembic. **Regenerate it whenever a migration is added:**
+
+```bash
+scripts/dump_schema.sh
+python scripts/dump_seeds.py
+python scripts/check_schema_sql.py
+```
+
+Alembic remains the source of truth for application deploys.
 
 ## Public lifecycle
 
@@ -114,7 +133,7 @@ The API uses the pooled URL, `NullPool`, and disables prepared-statement caching
 
 ## Migrations and seeding
 
-`python api/scripts/migrate.py` runs Alembic, then idempotently seeds lookups and the current catalogue from `src/data/opportunities.ts` (or `api/data/opportunities.json` when the TypeScript source is not in the backend bundle).
+`python api/scripts/migrate.py` runs Alembic, then idempotently seeds lookups and the current catalogue from `src/data/opportunities.ts` (or `api/data/opportunities.json` when the TypeScript source is not in the backend bundle). The equivalent plain-SQL seeds are `db/seed_lookups.sql` and `db/seed_opportunities.sql`.
 
 On Vercel, the backend build runs `api/scripts/vercel_build.py`. Migrations and seeding run **only when `VERCEL_ENV=production`**, so preview deployments cannot change production data. If `DATABASE_URL` is not set yet, the production build skips migration and the API reports `database: false` until Neon is connected and the project is redeployed.
 
