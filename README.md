@@ -97,7 +97,9 @@ Public:
 - `GET /api/v1/opportunities/{slug}`
 - `GET /api/v1/opportunities/search?q=...` — structured filters, then vector ranking; falls back to Postgres full-text search
 
-Admin (`Authorization: Bearer <ADMIN_API_TOKEN>`):
+Admin (`Authorization: Bearer <jwt or ADMIN_API_TOKEN>`). Humans sign in at `/admin` with Neon Auth. The service token remains for scripts and MCP:
+
+
 
 - `GET /api/v1/admin/opportunities` — can see drafts and expired rows; `status`, `include_expired`, `include_deleted`
 - `GET /api/v1/admin/opportunities/{id}`
@@ -107,6 +109,8 @@ Admin (`Authorization: Bearer <ADMIN_API_TOKEN>`):
 - `POST /api/v1/admin/opportunities/{id}/image` — upload to Vercel Blob
 - lookup CRUD under `/api/v1/admin/lookups/{table}`
 - `POST /api/v1/admin/reindex`
+
+MCP tools are at `/api/mcp`. See `docs/mcp/README.md`. Humans manage listings at `/admin`.
 
 Example:
 
@@ -123,7 +127,11 @@ curl -X POST "$SITE/api/v1/admin/opportunities" \
 | --- | --- |
 | `DATABASE_URL` | Pooled Postgres URL used by the API |
 | `DATABASE_URL_UNPOOLED` | Direct Postgres URL used by migrations |
-| `ADMIN_API_TOKEN` | Admin bearer token |
+| `ADMIN_API_TOKEN` | Service bearer token for scripts, MCP, and agents |
+| `NEON_AUTH_BASE_URL` | Neon Auth base URL used to verify admin JWTs |
+| `NEON_AUTH_JWKS_URL` | JWKS URL for EdDSA token verification |
+| `VITE_NEON_AUTH_URL` | Public Neon Auth URL for the `/admin` sign-in UI |
+| `ADMIN_EMAILS` | Optional comma-separated emails treated as admin |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob uploads |
 | `AI_GATEWAY_API_KEY` | Optional AI Gateway key |
 | `VERCEL_OIDC_TOKEN` | Used automatically on Vercel if no gateway key is set |

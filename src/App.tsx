@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { About } from './pages/About'
+import { Admin } from './pages/Admin'
 import { Detail } from './pages/Detail'
 import { Explore } from './pages/Explore'
 import { Home } from './pages/Home'
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="/opportunities/:id" element={<Detail />} />
         <Route path="/about" element={<About />} />
         <Route path="/submit" element={<Submit />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/saved" element={<Navigate to="/explore" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

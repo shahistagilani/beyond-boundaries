@@ -25,6 +25,9 @@ class Settings(BaseSettings):
         alias="AI_GATEWAY_BASE_URL",
     )
     vercel_env: str | None = Field(default=None, alias="VERCEL_ENV")
+    neon_auth_base_url: str | None = Field(default=None, alias="NEON_AUTH_BASE_URL")
+    neon_auth_jwks_url: str | None = Field(default=None, alias="NEON_AUTH_JWKS_URL")
+    admin_emails: str | None = Field(default=None, alias="ADMIN_EMAILS")
 
     def sqlalchemy_url(self, *, pooled: bool = True) -> str:
         raw = self.database_url if pooled else (self.database_url_unpooled or self.database_url)

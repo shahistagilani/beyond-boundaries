@@ -15,12 +15,29 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def include_object(object_, name, type_, reflected, compare_to):  # noqa: ANN001
+    """Keep Alembic away from Neon Auth's managed neon_auth schema."""
+    schema = getattr(object_, "schema", None)
+    if schema == "neon_auth":
+        return False
+    if type_ == "table" and name == "user" and schema == "neon_auth":
+        return False
+    return True
+
+
 def _url() -> str:
     return get_settings().sqlalchemy_url(pooled=False)
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=_url(), target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"})
+    context.configure(
+        url=_url(),
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+        include_schemas=False,
+        include_object=include_object,
+    )
     with context.begin_transaction():
         context.run_migrations()
 
@@ -35,7 +52,12 @@ def run_migrations_online() -> None:
         connect_args={"prepare_threshold": None},
     )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_schemas=False,
+            include_object=include_object,
+        )
         with context.begin_transaction():
             context.run_migrations()
 
