@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from beyond_api.auth import require_admin
 from beyond_api.blob import upload_opportunity_image
 from beyond_api.db import get_db
-from beyond_api.embeddings import embeddings_configured, maybe_set_embedding
+from beyond_api.embeddings import backfill_missing_embeddings, embeddings_configured, maybe_set_embedding
 from beyond_api.lookups import get_lookup_model, get_lookup_or_404, lookup_by_code, serialize_lookup
 from beyond_api.models import Category, EligibilityBasis, FundingType, LocationMode, Opportunity, Status
 from beyond_api.queries import OpportunityFilters, list_opportunities, opportunity_load_options
@@ -318,19 +318,23 @@ def admin_delete_lookup(table: str, lookup_id: UUID, session: Session = Depends(
     ),
 )
 def reindex(session: Session = Depends(get_db)) -> ReindexResponse:
+    result = backfill_missing_embeddings(session, limit=200)
+    # Also refresh rows that already have embeddings when the gateway is available.
     rows = list(
         session.scalars(
             select(Opportunity).options(*opportunity_load_options()).where(Opportunity.deleted_at.is_(None))
         ).unique()
     )
-    updated = 0
+    updated = result["updated"]
     for row in rows:
+        if row.embedding is None:
+            continue
         if maybe_set_embedding(row):
             updated += 1
     session.commit()
     return ReindexResponse(
         attempted=len(rows),
         updated=updated,
-        skipped=len(rows) - updated,
+        skipped=max(len(rows) - updated, 0),
         configured=embeddings_configured(),
     )

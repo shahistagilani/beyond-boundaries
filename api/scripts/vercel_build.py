@@ -27,6 +27,22 @@ def main() -> None:
     from scripts.migrate import main as migrate
 
     migrate()
+    from beyond_api.db import get_session_factory, reset_engine
+    from beyond_api.embeddings import backfill_missing_embeddings, embeddings_configured
+
+    if not embeddings_configured():
+        print("Skipping embedding backfill because AI Gateway is not configured.")
+        return
+    reset_engine()
+    session = get_session_factory()()
+    try:
+        result = backfill_missing_embeddings(session, limit=80)
+        print(
+            "Embedding backfill: "
+            f"attempted={result['attempted']} updated={result['updated']} skipped={result['skipped']}"
+        )
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":

@@ -145,9 +145,11 @@ python api/scripts/export_catalogue.py
 
 ## Embeddings
 
-Create and update try to embed title, summary, description, organiser, eligibility, funding, location, and tags through Vercel AI Gateway. Failures never block a save. If the gateway is not configured, search uses full-text ranking.
+Create and update try to embed title, summary, description, organiser, eligibility, funding, location, and tags through Vercel AI Gateway. Failures never block a save. If the gateway is not configured, search uses full-text ranking. When embeddings are available, search uses hybrid ranking: 70% vector similarity and 30% keyword rank.
 
-The owner may need to enable AI Gateway on the Vercel team and confirm the deployment can use OIDC, or set `AI_GATEWAY_API_KEY`.
+On Vercel Functions the OIDC token is sent as the `x-vercel-oidc-token` request header. The API reads that header on every request. `AI_GATEWAY_API_KEY` is used when set. Production builds backfill missing embeddings after migrations, and search can backfill a small batch of missing vectors.
+
+The owner needs to enable AI Gateway for the team, keep OIDC federation enabled in project Security settings, and redeploy. See `docs/api/README.md` for curl examples.
 
 ## Add an opportunity
 
@@ -158,5 +160,5 @@ Use the admin API, or edit `src/data/opportunities.ts` and re-run migrate/seed f
 1. Connect Neon from the Vercel Marketplace so `DATABASE_URL` and `DATABASE_URL_UNPOOLED` exist.
 2. Connect Vercel Blob so `BLOB_READ_WRITE_TOKEN` exists.
 3. Set `ADMIN_API_TOKEN` in Vercel project settings.
-4. Enable AI Gateway if semantic search and embeddings should run.
-5. Redeploy production after those variables exist so the production-only migration can run.
+4. Enable AI Gateway for the team and keep OIDC federation enabled so semantic search can run.
+5. Redeploy production after those variables exist so the production-only migration and embedding backfill can run.
