@@ -1,89 +1,63 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { OpportunityCard } from '../components/OpportunityCard'
-import {
-  categories,
-  categoryLabels,
-  costLabels,
-  costs,
-  levelLabels,
-  levels,
-  locationLabels,
-  locations,
-  opportunities,
-  type Category,
-  type Cost,
-  type Level,
-  type Location,
-} from '../data/opportunities'
-import { useSaved } from '../hooks/useSaved'
-import { deadlineState } from '../lib/format'
-
-const deadlineFilters = [
-  { value: 'any', label: 'Any deadline' },
-  { value: 'soon', label: 'Closing in 45 days' },
-  { value: 'dated', label: 'Has a confirmed date' },
-  { value: 'unknown', label: 'Check official site' },
-] as const
+import { fetchLookups, fetchOpportunities, searchOpportunities, type Lookups, type Opportunity } from '../lib/api'
 
 export function Explore() {
   const [params, setParams] = useSearchParams()
-  const saved = useSaved()
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [lookups, setLookups] = useState<Lookups | null>(null)
+  const [results, setResults] = useState<Opportunity[]>([])
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const q = params.get('q') ?? ''
   const category = params.get('category') ?? ''
-  const level = params.get('level') ?? ''
-  const location = params.get('location') ?? ''
-  const cost = params.get('cost') ?? ''
-  const deadline = params.get('deadline') ?? 'any'
-  const sort = params.get('sort') ?? 'closing'
+  const locationMode = params.get('location_mode') ?? ''
+  const fundingType = params.get('funding_type') ?? ''
+  const womenOnly = params.get('women_only') ?? ''
+  const sort = params.get('sort') ?? 'deadline'
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params)
-    if (!value || value === 'any') next.delete(key)
+    if (!value) next.delete(key)
     else next.set(key, value)
     setParams(next, { replace: true })
   }
 
-  const results = useMemo(() => {
-    const query = q.trim().toLowerCase()
-    const filtered = opportunities.filter((item) => {
-      if (category && item.category !== category) return false
-      if (level && !item.levels.includes(level as Level)) return false
-      if (location && !item.locations.includes(location as Location)) return false
-      if (cost && item.cost !== cost) return false
-      const state = deadlineState(item)
-      if (deadline === 'soon' && state !== 'soon') return false
-      if (deadline === 'dated' && !item.deadline) return false
-      if (deadline === 'unknown' && item.deadline) return false
-      if (!query) return true
-      const haystack = [
-        item.title,
-        item.organiser,
-        item.summary,
-        item.eligibility,
-        categoryLabels[item.category],
-      ]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(query)
-    })
+  useEffect(() => {
+    fetchLookups()
+      .then(setLookups)
+      .catch(() => setLookups(null))
+  }, [])
 
-    return filtered.sort((a, b) => {
-      if (sort === 'title') return a.title.localeCompare(b.title)
-      const rank = (item: typeof a) => {
-        const state = deadlineState(item)
-        if (state === 'soon' || state === 'later') return 0
-        if (state === 'unknown') return 1
-        return 2
-      }
-      const rankDiff = rank(a) - rank(b)
-      if (rankDiff !== 0) return rankDiff
-      if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline)
-      return a.title.localeCompare(b.title)
-    })
-  }, [q, category, level, location, cost, deadline, sort])
+  useEffect(() => {
+    const query = new URLSearchParams()
+    query.set('page_size', '100')
+    if (category) query.set('category', category)
+    if (locationMode) query.set('location_mode', locationMode)
+    if (fundingType) query.set('funding_type', fundingType)
+    if (womenOnly) query.set('women_only', womenOnly)
+    setLoading(true)
+    setError('')
+    const request = q.trim()
+      ? searchOpportunities(new URLSearchParams({ ...Object.fromEntries(query), q: q.trim() }))
+      : fetchOpportunities(new URLSearchParams({ ...Object.fromEntries(query), sort }))
+    request
+      .then((body) => {
+        setResults(body.items)
+        setTotal(body.total)
+      })
+      .catch(() => {
+        setResults([])
+        setTotal(0)
+        setError('The catalogue could not be loaded. Try again in a moment.')
+      })
+      .finally(() => setLoading(false))
+  }, [q, category, locationMode, fundingType, womenOnly, sort])
+
+  const headingCount = useMemo(() => total, [total])
 
   return (
     <>
@@ -92,23 +66,23 @@ export function Explore() {
           <p className="stamp">Explore</p>
           <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Opportunities, minus the scavenger hunt</h1>
           <p className="mt-4 max-w-2xl font-semibold">
-            {opportunities.length} real programmes open to students connected with India. If a date or amount was not confirmed, the card says so.
+            Describe what you are looking for, or use a few simple filters. If a date or amount was not confirmed, the card says so.
           </p>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <form className="sticker grid gap-3 p-4 sm:p-5" role="search" onSubmit={(event) => event.preventDefault()}>
-          <label className="sr-only" htmlFor="explore-search">
-            Search opportunities
+          <label className="grid gap-2 text-sm font-extrabold" htmlFor="explore-search">
+            Describe what you&apos;re looking for
+            <input
+              id="explore-search"
+              value={q}
+              onChange={(event) => update('q', event.target.value)}
+              placeholder="A fully funded exchange, a Class 11 scholarship, Model UN in India…"
+              className="field min-h-14 rounded-full px-5 text-base"
+            />
           </label>
-          <input
-            id="explore-search"
-            value={q}
-            onChange={(event) => update('q', event.target.value)}
-            placeholder="Name, organiser or keyword"
-            className="field rounded-full px-5"
-          />
           <button
             type="button"
             className="inline-flex min-h-12 w-full items-center justify-center rounded-full border-[3px] border-ink bg-sun px-4 text-sm font-extrabold shadow-[4px_4px_0_#1a1430] md:hidden"
@@ -129,45 +103,38 @@ export function Explore() {
               onChange={(value) => update('category', value)}
               options={[
                 { value: '', label: 'All categories' },
-                ...categories.map((item) => ({ value: item, label: categoryLabels[item as Category] })),
-              ]}
-            />
-            <FilterSelect
-              id="filter-level"
-              label="Level"
-              value={level}
-              onChange={(value) => update('level', value)}
-              options={[
-                { value: '', label: 'All levels' },
-                ...levels.map((item) => ({ value: item, label: levelLabels[item] })),
+                ...(lookups?.categories.map((item) => ({ value: item.code, label: item.label })) ?? []),
               ]}
             />
             <FilterSelect
               id="filter-location"
               label="Location"
-              value={location}
-              onChange={(value) => update('location', value)}
+              value={locationMode}
+              onChange={(value) => update('location_mode', value)}
               options={[
                 { value: '', label: 'Any location' },
-                ...locations.map((item) => ({ value: item, label: locationLabels[item] })),
+                ...(lookups?.location_modes.map((item) => ({ value: item.code, label: item.label })) ?? []),
               ]}
             />
             <FilterSelect
               id="filter-cost"
-              label="Cost"
-              value={cost}
-              onChange={(value) => update('cost', value)}
+              label="Funding"
+              value={fundingType}
+              onChange={(value) => update('funding_type', value)}
               options={[
-                { value: '', label: 'Any cost' },
-                ...costs.map((item) => ({ value: item, label: costLabels[item as Cost] })),
+                { value: '', label: 'Any funding' },
+                ...(lookups?.funding_types.map((item) => ({ value: item.code, label: item.label })) ?? []),
               ]}
             />
             <FilterSelect
-              id="filter-deadline"
-              label="Deadline"
-              value={deadline}
-              onChange={(value) => update('deadline', value)}
-              options={deadlineFilters.map((item) => ({ value: item.value, label: item.label }))}
+              id="filter-women"
+              label="Who can apply"
+              value={womenOnly}
+              onChange={(value) => update('women_only', value)}
+              options={[
+                { value: '', label: 'Everyone' },
+                { value: 'true', label: 'Women only' },
+              ]}
             />
             <FilterSelect
               id="filter-sort"
@@ -175,7 +142,7 @@ export function Explore() {
               value={sort}
               onChange={(value) => update('sort', value)}
               options={[
-                { value: 'closing', label: 'Closing soon' },
+                { value: 'deadline', label: 'Closing soon' },
                 { value: 'title', label: 'Title A to Z' },
               ]}
             />
@@ -183,22 +150,19 @@ export function Explore() {
         </form>
 
         <p className="mt-6 text-sm font-extrabold" aria-live="polite">
-          {results.length} {results.length === 1 ? 'opportunity' : 'opportunities'}
+          {loading ? 'Looking through the catalogue…' : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
         </p>
 
-        {results.length === 0 ? (
+        {error ? (
+          <p className="sticker mt-6 p-6 font-semibold text-muted">{error}</p>
+        ) : results.length === 0 && !loading ? (
           <p className="sticker mt-6 p-6 font-semibold text-muted">
             Nothing matches those filters. Clear a filter or try a broader search.
           </p>
         ) : (
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             {results.map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-                saved={saved.isSaved(opportunity.id)}
-                onToggle={() => saved.toggle(opportunity.id)}
-              />
+              <OpportunityCard key={opportunity.id} opportunity={opportunity} />
             ))}
           </div>
         )}
@@ -223,12 +187,7 @@ function FilterSelect({
   return (
     <label className="grid gap-1 text-sm font-extrabold" htmlFor={id}>
       {label}
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="field"
-      >
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="field">
         {options.map((option) => (
           <option key={option.value || 'all'} value={option.value}>
             {option.label}

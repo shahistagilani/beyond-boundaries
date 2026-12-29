@@ -4,7 +4,6 @@ import { LogoMark } from './Art'
 
 const links = [
   { to: '/explore', label: 'Explore' },
-  { to: '/saved', label: 'Saved' },
   { to: '/about', label: 'About' },
   { to: '/submit', label: 'Submit' },
 ]

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "api": "cd api && ../.venv/bin/uvicorn index:app --reload --port 8000",
+    "migrate": "python api/scripts/migrate.py"
   },
   "dependencies": {
     "react": "^19.3.1",

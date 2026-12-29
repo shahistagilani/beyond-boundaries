@@ -34,7 +34,7 @@ export function Submit() {
             <p className="stamp">Submit</p>
             <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Know a chance we missed?</h1>
             <p className="mt-4 text-lg font-semibold">
-              This version has no inbox and no backend. Fill the form to prepare a note you can keep or send to whoever maintains the list. Please include the official page.
+              Fill the form to prepare a note you can keep or send to whoever maintains the list. Please include the official page. Nothing from this form is stored.
             </p>
           </div>
           <div className="hidden sm:block">

@@ -1,14 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BooksArt, GlobeArt, HeroScene, Squiggle, StampArt } from '../components/Art'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { Reveal } from '../components/Reveal'
-import {
-  categories,
-  categoryLabels,
-  opportunities,
-} from '../data/opportunities'
-import { useSaved } from '../hooks/useSaved'
+import { fetchLookups, fetchOpportunities, type LookupValue, type Opportunity } from '../lib/api'
 import { deadlineState } from '../lib/format'
 
 const problems = [
@@ -39,14 +34,30 @@ const categoryTone = ['bg-sun', 'bg-mint', 'bg-lilac', 'bg-coral', 'bg-paper-2',
 export function Home() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const saved = useSaved()
+  const [categories, setCategories] = useState<LookupValue[]>([])
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+
+  useEffect(() => {
+    Promise.all([
+      fetchLookups(),
+      fetchOpportunities(new URLSearchParams({ page_size: '100', sort: 'deadline' })),
+    ])
+      .then(([lookups, body]) => {
+        setCategories(lookups.categories)
+        setOpportunities(body.items)
+      })
+      .catch(() => {
+        setCategories([])
+        setOpportunities([])
+      })
+  }, [])
 
   const closingSoon = useMemo(() => {
     return opportunities
       .filter((item) => deadlineState(item) === 'soon')
-      .sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? ''))
+      .sort((a, b) => (a.application_deadline ?? '').localeCompare(b.application_deadline ?? ''))
       .slice(0, 3)
-  }, [])
+  }, [opportunities])
 
   function onSearch(event: FormEvent) {
     event.preventDefault()
@@ -69,13 +80,13 @@ export function Home() {
             </p>
             <form onSubmit={onSearch} className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row" role="search">
               <label className="sr-only" htmlFor="home-search">
-                Search opportunities
+                Describe what you&apos;re looking for
               </label>
               <input
                 id="home-search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Try scholarship, Model UN, or Germany"
+                placeholder="Describe what you're looking for"
                 className="field min-h-14 flex-1 rounded-full px-5 text-base"
               />
               <button type="submit" className="btn-ink min-h-14 px-6 text-base">
@@ -85,11 +96,11 @@ export function Home() {
             <div className="mt-6 flex flex-wrap gap-2">
               {categories.map((category) => (
                 <Link
-                  key={category}
-                  to={`/explore?category=${category}`}
+                  key={category.code}
+                  to={`/explore?category=${category.code}`}
                   className="rounded-full border-[3px] border-ink bg-card px-3 py-2 text-sm font-extrabold"
                 >
-                  {categoryLabels[category]}
+                  {category.label}
                 </Link>
               ))}
             </div>
@@ -134,15 +145,15 @@ export function Home() {
           </div>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {categories.map((category, index) => {
-              const count = opportunities.filter((item) => item.category === category).length
+              const count = opportunities.filter((item) => item.category.code === category.code).length
               return (
                 <Link
-                  key={category}
-                  to={`/explore?category=${category}`}
+                  key={category.code}
+                  to={`/explore?category=${category.code}`}
                   className={`sticker sticker-hover sticker-tilt block p-5 ${categoryTone[index]}`}
                 >
                   <p className="text-sm font-extrabold">{count} listed</p>
-                  <h3 className="mt-8 font-display text-2xl font-extrabold">{categoryLabels[category]}</h3>
+                  <h3 className="mt-8 font-display text-2xl font-extrabold">{category.label}</h3>
                 </Link>
               )
             })}
@@ -154,9 +165,9 @@ export function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1fr_auto]">
           <div className="grid gap-6 md:grid-cols-3">
             {[
-              ['1', 'Search', 'Type a subject, a country, or a kind of chance.'],
-              ['2', 'Filter', 'Narrow by school or college, place, cost and deadline.'],
-              ['3', 'Apply officially', 'Save what fits, then apply only on the organiser’s site.'],
+              ['1', 'Search', 'Describe a subject, a country, or a kind of chance.'],
+              ['2', 'Filter', 'Narrow by category, place, funding, or women-only programmes.'],
+              ['3', 'Apply officially', 'Share what fits, then apply only on the organiser’s site.'],
             ].map(([n, title, body]) => (
               <div key={n} className="rounded-[1.4rem] border-[3px] border-ink bg-card p-5 text-ink shadow-[6px_6px_0_#1a1430]">
                 <p className="font-display text-4xl font-extrabold text-accent">{n}</p>
@@ -189,12 +200,7 @@ export function Home() {
             </div>
             <div className="mt-8 grid gap-5 lg:grid-cols-3">
               {closingSoon.map((opportunity) => (
-                <OpportunityCard
-                  key={opportunity.id}
-                  opportunity={opportunity}
-                  saved={saved.isSaved(opportunity.id)}
-                  onToggle={() => saved.toggle(opportunity.id)}
-                />
+                <OpportunityCard key={opportunity.id} opportunity={opportunity} />
               ))}
             </div>
           </div>
