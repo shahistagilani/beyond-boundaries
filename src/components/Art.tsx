@@ -69,6 +69,39 @@ export function StampArt() {
   )
 }
 
+const categoryFills: Record<string, string> = {
+  scholarship: '#ffe566',
+  grant: '#c8f5e4',
+  exchange: '#ddd0ff',
+  fellowship: '#ff8d6e',
+  conference: '#ffe7c2',
+  mun: '#c8f5e4',
+  internship: '#ffe566',
+  externship: '#ddd0ff',
+}
+
+export function CategoryArt({
+  category,
+  className = 'h-28 w-full',
+  title,
+}: {
+  category: string
+  className?: string
+  title?: string
+}) {
+  const fill = categoryFills[category] ?? '#ffe566'
+  return (
+    <svg className={className} viewBox="0 0 320 140" role="img" aria-label={title ?? `${category} illustration`}>
+      <rect x="4" y="4" width="312" height="132" rx="22" fill={fill} stroke="#1a1430" strokeWidth="3" />
+      <circle cx="62" cy="70" r="28" fill="#fffdf8" stroke="#1a1430" strokeWidth="3" />
+      <path d="M50 70h24M62 58v24" stroke="#1a1430" strokeWidth="3" strokeLinecap="round" />
+      <rect x="112" y="38" width="150" height="18" rx="8" fill="#fffdf8" stroke="#1a1430" strokeWidth="3" />
+      <rect x="112" y="66" width="118" height="14" rx="7" fill="#fff6e8" stroke="#1a1430" strokeWidth="3" />
+      <rect x="112" y="90" width="86" height="14" rx="7" fill="#fff6e8" stroke="#1a1430" strokeWidth="3" />
+    </svg>
+  )
+}
+
 export function Squiggle({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 180 28" aria-hidden="true">

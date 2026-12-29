@@ -1,9 +1,17 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GlobeArt, StampArt } from '../components/Art'
-import { LAST_CATALOGUE_CHECK, opportunities } from '../data/opportunities'
-import { formatVerified } from '../lib/format'
+import { fetchOpportunities } from '../lib/api'
 
 export function About() {
+  const [count, setCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    fetchOpportunities(new URLSearchParams({ page_size: '1' }))
+      .then((body) => setCount(body.total))
+      .catch(() => setCount(null))
+  }, [])
+
   return (
     <>
       <section className="border-b-[3px] border-ink bg-coral">
@@ -26,9 +34,9 @@ export function About() {
             Every listing points to the organiser’s own page. Beyond Boundaries does not run applications, charge students, or promise that a programme is open. If a deadline or amount was not confirmed from an official source, the listing says “Check official site”.
           </p>
           <p>
-            The catalogue currently holds {opportunities.length} opportunities. Each one has a last-verified date. This set was checked on {formatVerified(LAST_CATALOGUE_CHECK)}.
+            The catalogue currently holds {count ?? 'the open'} opportunities that are still open. Closed dates drop off the public list automatically.
           </p>
-          <p>Saved items stay on your device. There is no sign-in in this version.</p>
+          <p>There are no student accounts, bookmarks, or saved lists. Nothing about a visitor is stored.</p>
           <div className="flex items-center gap-4">
             <StampArt />
             <Link to="/submit" className="btn-ink">

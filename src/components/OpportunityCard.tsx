@@ -1,57 +1,54 @@
 import { Link } from 'react-router-dom'
-import {
-  categoryLabels,
-  costLabels,
-  type Opportunity,
-} from '../data/opportunities'
+import type { Opportunity } from '../lib/api'
 import { deadlineState, formatDeadline } from '../lib/format'
-import { SaveButton } from './SaveButton'
+import { ShareButton } from './ShareButton'
 
 type Props = {
   opportunity: Opportunity
-  saved: boolean
-  onToggle: () => void
 }
 
-export function OpportunityCard({ opportunity, saved, onToggle }: Props) {
+export function OpportunityCard({ opportunity }: Props) {
   const state = deadlineState(opportunity)
 
   return (
-    <article className="sticker sticker-hover sticker-tilt flex h-full flex-col p-5">
+    <article className="sticker sticker-hover sticker-tilt relative z-0 flex h-full flex-col overflow-visible p-5 focus-within:z-20 hover:z-20">
       <div className="flex items-start justify-between gap-3">
-        <p className="stamp">{categoryLabels[opportunity.category]}</p>
-        <SaveButton saved={saved} onToggle={onToggle} />
+        <p className="stamp">{opportunity.category.label}</p>
+        <ShareButton
+          title={opportunity.title}
+          text={opportunity.summary ?? opportunity.title}
+          path={`/opportunities/${opportunity.slug}`}
+        />
       </div>
       <h2 className="mt-4 font-display text-2xl leading-tight font-extrabold tracking-tight">
-        <Link to={`/opportunities/${opportunity.id}`} className="hover:underline">
+        <Link to={`/opportunities/${opportunity.slug}`} className="hover:underline">
           {opportunity.title}
         </Link>
       </h2>
-      <p className="mt-2 text-sm font-bold text-muted">{opportunity.organiser}</p>
-      <p className="mt-4 text-[0.98rem] leading-relaxed">{opportunity.eligibility}</p>
+      <p className="mt-2 text-sm font-bold text-muted">{opportunity.offered_by}</p>
+      <p className="mt-4 text-[0.98rem] leading-relaxed">{opportunity.eligibility_notes ?? opportunity.summary}</p>
       <dl className="mt-5 grid gap-3 text-sm">
         <div>
           <dt className="font-extrabold">Funding</dt>
-          <dd className="text-muted">{opportunity.funding}</dd>
+          <dd className="text-muted">{opportunity.funding_amount ?? opportunity.funding_type?.label ?? 'Check official site'}</dd>
         </div>
         <div>
           <dt className="font-extrabold">Deadline</dt>
           <dd className={state === 'soon' ? 'font-extrabold text-accent-dark' : 'text-muted'}>
             {formatDeadline(opportunity)}
-            {state === 'closed' ? ' · Closed' : ''}
           </dd>
         </div>
         <div>
           <dt className="font-extrabold">Cost</dt>
-          <dd className="text-muted">{costLabels[opportunity.cost]}</dd>
+          <dd className="text-muted">{opportunity.funding_type?.label ?? 'Check official site'}</dd>
         </div>
       </dl>
       <div className="mt-auto flex flex-wrap gap-3 pt-5">
-        <Link to={`/opportunities/${opportunity.id}`} className="btn-ink text-sm">
+        <Link to={`/opportunities/${opportunity.slug}`} className="btn-ink text-sm">
           View details
         </Link>
         <a
-          href={opportunity.officialUrl}
+          href={opportunity.official_url}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-ghost text-sm"
