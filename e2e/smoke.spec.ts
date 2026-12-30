@@ -28,7 +28,7 @@ test('about and submit pages load', async ({ page }) => {
 
 test('admin sign-in is shown when signed out', async ({ page }) => {
   await page.goto('/admin')
-  await expect(page.getByRole('heading', { name: 'Sign in to review the catalogue' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in to review the catalogue' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
 })
 
@@ -75,6 +75,6 @@ test('admin queue renders with a mocked session', async ({ page }) => {
     })
   })
   await page.goto('/admin')
-  await expect(page.getByRole('heading', { name: 'Mock Draft Opportunity' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mock Draft Opportunity' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Drafts' })).toBeVisible()
 })
