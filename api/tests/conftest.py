@@ -42,7 +42,23 @@ def _ensure_test_database() -> None:
     with test_engine.connect() as connection:
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
         connection.execute(text("DROP SCHEMA IF EXISTS langgraph CASCADE"))
+        connection.execute(text("DROP SCHEMA IF EXISTS neon_auth CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))
+        connection.execute(text("CREATE SCHEMA neon_auth"))
+        connection.execute(
+            text(
+                '''
+                CREATE TABLE neon_auth."user" (
+                    id uuid PRIMARY KEY,
+                    name text NOT NULL,
+                    email text NOT NULL UNIQUE,
+                    "emailVerified" boolean NOT NULL DEFAULT false,
+                    role text,
+                    banned boolean
+                )
+                '''
+            )
+        )
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS pgcrypto"))
         connection.commit()

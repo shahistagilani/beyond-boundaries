@@ -158,7 +158,13 @@ export function Admin() {
         ))}
       </div>
 
-      {message ? <p className="mt-4 font-semibold">{message}</p> : null}
+      {message ? (
+        <p className="mt-4 font-semibold text-accent-dark">
+          {message.includes('not an admin')
+            ? 'You are signed in, but this account is not an admin. Ask the owner to set the Neon Auth role to admin.'
+            : message}
+        </p>
+      ) : null}
 
       <div className="mt-6 grid gap-4">
         {items.length === 0 ? <p className="font-semibold text-muted">Nothing in this list.</p> : null}

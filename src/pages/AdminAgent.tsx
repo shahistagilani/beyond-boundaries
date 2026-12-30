@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { authClient, getAdminJwt } from '../auth'
+import { readAdminError } from '../lib/adminApi'
 
 type Draft = {
   id: string
@@ -79,7 +80,7 @@ export function AdminAgent() {
           body: JSON.stringify({ ...body, thread_id: threadId }),
         })
       }
-      if (!response.ok) throw new Error(await response.text())
+      if (!response.ok) throw new Error(await readAdminError(response))
       const data = (await response.json()) as AgentResponse
       setThreadId(data.thread_id)
       setMessages((current) => [...current, { role: 'agent', text: data.reply }])

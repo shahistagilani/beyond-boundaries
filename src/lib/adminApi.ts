@@ -16,10 +16,22 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const response = await fetch(`/api/v1${path}`, { ...init, headers })
   if (!response.ok) {
-    const detail = await response.text()
-    throw new Error(detail || `Request failed: ${response.status}`)
+    throw new Error(await readAdminError(response))
   }
   return (await response.json()) as T
+}
+
+export async function readAdminError(response: Response) {
+  const text = await response.text()
+  try {
+    const body = JSON.parse(text) as { detail?: string }
+    if (response.status === 403) {
+      return body.detail || 'This account is signed in, but it is not an admin.'
+    }
+    return body.detail || text || `Request failed: ${response.status}`
+  } catch {
+    return text || `Request failed: ${response.status}`
+  }
 }
 
 export function fetchAdminOpportunities(status?: string) {
