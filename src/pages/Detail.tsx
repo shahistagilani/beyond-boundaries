@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { OpportunityDetailView } from '../components/OpportunityDetailView'
+import { PageMeta } from '../components/PageMeta'
 import { fetchOpportunity, type Opportunity } from '../lib/api'
 
 export function Detail() {
@@ -44,5 +45,22 @@ export function Detail() {
     )
   }
 
-  return <OpportunityDetailView opportunity={opportunity} />
+  return (
+    <>
+      <PageMeta
+        title={opportunity.title}
+        description={opportunity.summary || `${opportunity.title} for students in India.`}
+        path={`/opportunities/${opportunity.slug}`}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'LearningResource',
+          name: opportunity.title,
+          description: opportunity.summary || opportunity.title,
+          url: `${window.location.origin}/opportunities/${opportunity.slug}`,
+          provider: opportunity.offered_by ? { '@type': 'Organization', name: opportunity.offered_by } : undefined,
+        }}
+      />
+      <OpportunityDetailView opportunity={opportunity} />
+    </>
+  )
 }

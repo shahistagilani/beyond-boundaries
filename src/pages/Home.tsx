@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BooksArt, GlobeArt, HeroScene, Squiggle, StampArt } from '../components/Art'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { Reveal } from '../components/Reveal'
+import { PageMeta } from '../components/PageMeta'
 import { fetchLookups, fetchOpportunities, type LookupValue, type Opportunity } from '../lib/api'
 import { deadlineState } from '../lib/format'
 
@@ -71,6 +72,11 @@ export function Home() {
 
   return (
     <>
+      <PageMeta
+        title="Beyond Boundaries — learning opportunities for students in India"
+        description="Beyond Boundaries helps students in India find scholarships, exchanges, fellowships, conferences, Model UN, internships and externships, with links to official pages."
+        path="/"
+      />
       <section className="relative overflow-hidden border-b-[3px] border-ink bg-coral">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-16">
           <div>

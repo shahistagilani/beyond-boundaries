@@ -33,6 +33,8 @@
   ],
   "rewrites": [
     { "source": "/api/mcp", "destination": "/api/mcp/" },
+    { "source": "/robots.txt", "destination": { "service": "backend" } },
+    { "source": "/sitemap.xml", "destination": { "service": "backend" } },
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]

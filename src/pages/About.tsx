@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GlobeArt, StampArt } from '../components/Art'
+import { PageMeta } from '../components/PageMeta'
 import { fetchOpportunities } from '../lib/api'
 
 export function About() {
@@ -14,6 +15,11 @@ export function About() {
 
   return (
     <>
+      <PageMeta
+        title="About"
+        description="Beyond Boundaries is a guide to official learning opportunities for students in India."
+        path="/about"
+      />
       <section className="border-b-[3px] border-ink bg-coral">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-10 sm:px-6">
           <div>
