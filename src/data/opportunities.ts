@@ -84,7 +84,7 @@ export const opportunities: Opportunity[] = [
       'Rs 12,000 a year for the first three years of college, and Rs 20,000 a year at postgraduate level or in the later years of technical courses.',
     deadline: '2026-12-31',
     deadlineNote: 'Fresh applications for this cycle close on 31 December 2026 on the National Scholarship Portal.',
-    officialUrl: 'https://scholarships.gov.in/',
+    officialUrl: 'https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf',
     summary:
       'A merit-cum-means scholarship for college and university students in India. Apply through the National Scholarship Portal.',
     lastVerified: verified,
@@ -124,7 +124,7 @@ export const opportunities: Opportunity[] = [
     deadline: '2026-12-31',
     deadlineNote:
       'The National Scholarship Portal listed fresh applications for this school scheme as open until 31 December 2026.',
-    officialUrl: 'https://scholarships.gov.in/',
+    officialUrl: 'https://scholarships.gov.in/public/schemeGuidelines/3061_G.pdf',
     summary:
       'Support for eligible OBC, EBC and DNT students studying in identified top-class schools.',
     lastVerified: verified,

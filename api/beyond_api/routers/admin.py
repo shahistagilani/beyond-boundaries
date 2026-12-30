@@ -13,7 +13,7 @@ from beyond_api.db import get_db
 from beyond_api.embeddings import backfill_missing_embeddings, embeddings_configured, maybe_set_embedding
 from beyond_api.lookups import get_lookup_model, get_lookup_or_404, lookup_by_code, serialize_lookup
 from beyond_api.models import Category, EligibilityBasis, FundingType, LocationMode, Opportunity, Status
-from beyond_api.catalogue import find_duplicate_matches
+from beyond_api.catalogue import assert_no_duplicate, find_duplicate_matches
 from beyond_api.queries import OpportunityFilters, list_opportunities, opportunity_load_options
 from beyond_api.schemas import (
     ImageUploadResponse,
@@ -144,6 +144,13 @@ def create_opportunity(
     existing = session.scalar(select(Opportunity).where(Opportunity.slug == payload.slug))
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That slug is already used.")
+    assert_no_duplicate(
+        session,
+        title=payload.title,
+        offered_by=payload.offered_by,
+        official_url=payload.official_url,
+        application_url=payload.application_url,
+    )
     row = Opportunity(
         slug=payload.slug,
         title=payload.title,
@@ -179,6 +186,15 @@ def update_opportunity(
         clash = session.scalar(select(Opportunity).where(Opportunity.slug == payload.slug))
         if clash is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That slug is already used.")
+    assert_no_duplicate(
+        session,
+        title=payload.title if payload.title is not None else row.title,
+        offered_by=payload.offered_by if payload.offered_by is not None else row.offered_by,
+        official_url=payload.official_url if payload.official_url is not None else row.official_url,
+        application_url=payload.application_url if "application_url" in payload.model_fields_set else row.application_url,
+        exclude_id=row.id,
+        previous_official_url=row.official_url,
+    )
     _apply_write(session, row, payload, creating=False)
     row.updated_by = actor
     row.updated_at = datetime.now(timezone.utc)

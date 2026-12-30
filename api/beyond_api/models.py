@@ -103,6 +103,11 @@ class Opportunity(Base):
         UUID(as_uuid=True), ForeignKey("statuses.id"), nullable=False
     )
     official_url: Mapped[str] = mapped_column(Text, nullable=False)
+    official_url_normalized: Mapped[str | None] = mapped_column(
+        Text,
+        Computed("normalize_opportunity_url(official_url)", persisted=True),
+        nullable=True,
+    )
     created_by: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

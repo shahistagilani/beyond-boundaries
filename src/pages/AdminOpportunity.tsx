@@ -196,6 +196,7 @@ export function AdminOpportunity() {
   const [searchParams] = useSearchParams()
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
+  const [duplicateLink, setDuplicateLink] = useState<{ path: string; title: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(!id)
   const backTab: AdminTab =
@@ -246,13 +247,16 @@ export function AdminOpportunity() {
     setBusy(true)
     setMessage('')
     setActionError('')
+    setDuplicateLink(null)
     try {
       const saved = await persist()
       setMessage('Saved.')
       if (isNew) navigate(`/admin/opportunities/${saved.id}`)
       else setForm(fromOpportunity(await fetchAdminOpportunity(saved.id)))
     } catch (error) {
+      const conflict = error instanceof Error ? (error as Error & { conflict?: { editPath: string; title: string } }).conflict : undefined
       setMessage(error instanceof Error ? error.message : 'Save failed.')
+      if (conflict) setDuplicateLink({ path: conflict.editPath, title: conflict.title })
     } finally {
       setBusy(false)
     }
@@ -334,6 +338,13 @@ export function AdminOpportunity() {
         </p>
       ) : null}
       {message ? <p className="mt-3 font-semibold">{message}</p> : null}
+      {duplicateLink ? (
+        <p className="mt-2 font-extrabold">
+          <Link className="underline" to={duplicateLink.path}>
+            Open existing entry: {duplicateLink.title}
+          </Link>
+        </p>
+      ) : null}
 
       <form onSubmit={onSave} className="mt-6 grid gap-6">
         <Section title="Basics">

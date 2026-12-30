@@ -6,12 +6,13 @@ from beyond_api.time import india_today
 
 
 def _create(client, headers, **overrides):
+    slug = overrides.pop("slug")
     payload = {
-        "slug": overrides.pop("slug"),
-        "title": overrides.pop("title", "Lifecycle fixture"),
+        "slug": slug,
+        "title": overrides.pop("title", "TEST-Lifecycle fixture"),
         "category_code": "scholarship",
         "status_code": "published",
-        "official_url": "https://example.com/lifecycle",
+        "official_url": overrides.pop("official_url", f"https://example.com/lifecycle/{slug}"),
         "summary": "Lifecycle fixture scholarship",
         **overrides,
     }
@@ -26,7 +27,7 @@ def test_expired_hidden_from_public_list_detail_and_search(client, admin_headers
         client,
         admin_headers,
         slug="expired-lifecycle",
-        title="Expired lifecycle scholarship",
+        title="TEST-Expired lifecycle scholarship",
         application_deadline=yesterday,
         is_rolling=False,
     )
@@ -39,7 +40,7 @@ def test_expired_hidden_from_public_list_detail_and_search(client, admin_headers
     detail = client.get("/api/v1/opportunities/expired-lifecycle")
     assert detail.status_code == 404
 
-    search = client.get("/api/v1/opportunities/search", params={"q": "Expired lifecycle scholarship"})
+    search = client.get("/api/v1/opportunities/search", params={"q": "TEST-Expired lifecycle scholarship"})
     search_slugs = {item["slug"] for item in search.json()["items"]}
     assert "expired-lifecycle" not in search_slugs
 
@@ -70,7 +71,7 @@ def test_deadline_today_in_india_still_open(client, admin_headers):
         client,
         admin_headers,
         slug="due-today-lifecycle",
-        title="Due today lifecycle scholarship",
+        title="TEST-Due today lifecycle scholarship",
         application_deadline=today,
     )
     assert created["is_open"] is True
@@ -85,7 +86,7 @@ def test_rolling_with_past_deadline_stays_open(client, admin_headers):
         client,
         admin_headers,
         slug="rolling-lifecycle",
-        title="Rolling lifecycle scholarship",
+        title="TEST-Rolling lifecycle scholarship",
         application_deadline=yesterday,
         is_rolling=True,
     )
@@ -99,7 +100,7 @@ def test_null_deadline_stays_open(client, admin_headers):
         client,
         admin_headers,
         slug="unknown-deadline-lifecycle",
-        title="Unknown deadline lifecycle scholarship",
+        title="TEST-Unknown deadline lifecycle scholarship",
         application_deadline=None,
     )
     assert created["is_open"] is True
@@ -111,7 +112,7 @@ def test_draft_is_not_public(client, admin_headers):
         client,
         admin_headers,
         slug="draft-lifecycle",
-        title="Draft lifecycle scholarship",
+        title="TEST-Draft lifecycle scholarship",
         status_code="draft",
     )
     assert created["is_open"] is False

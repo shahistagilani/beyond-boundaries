@@ -82,7 +82,7 @@ def test_authenticated_jwt_with_db_admin_role_is_allowed(client, monkeypatch):
         headers={"Authorization": f"Bearer {token}"},
         json={
             "slug": "jwt-admin-draft",
-            "title": "JWT admin draft",
+            "title": "TEST-JWT admin draft",
             "category_code": "scholarship",
             "status_code": "draft",
             "official_url": "https://example.com/jwt-admin",
@@ -90,6 +90,11 @@ def test_authenticated_jwt_with_db_admin_role_is_allowed(client, monkeypatch):
     )
     assert response.status_code == 201, response.text
     assert response.json()["created_by"] == "admin@example.com"
+    client.patch(
+        f"/api/v1/admin/opportunities/{response.json()['id']}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"status_code": "archived"},
+    )
 
 
 def test_db_role_user_is_forbidden(client, monkeypatch):

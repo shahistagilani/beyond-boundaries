@@ -80,6 +80,9 @@ def prepared_database() -> Generator[None, None, None]:
     session = get_session_factory()()
     try:
         seed_all(session)
+        from beyond_api.catalogue import ensure_official_url_unique_index
+
+        ensure_official_url_unique_index(session)
     finally:
         session.close()
     yield

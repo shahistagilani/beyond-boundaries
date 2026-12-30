@@ -27,6 +27,15 @@ def main() -> None:
     try:
         result = seed_all(session)
         print(f"Seeded lookups and {result['opportunities']} opportunities.")
+        from beyond_api.catalogue import ensure_official_url_unique_index
+
+        collisions = ensure_official_url_unique_index(session)
+        if collisions:
+            print("Official URL unique index skipped because these normalised URLs collide:")
+            for item in collisions:
+                print(f"  {item}")
+        else:
+            print("Official URL unique index is in place.")
     finally:
         session.close()
 

@@ -46,6 +46,38 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 COMMENT ON EXTENSION vector IS 'vector data type and ivfflat and hnsw access methods';
 
 --
+-- Name: normalize_opportunity_url(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.normalize_opportunity_url(url text) RETURNS text
+    LANGUAGE plpgsql IMMUTABLE
+    AS $_$
+        DECLARE
+            raw text;
+            host text;
+            path text;
+        BEGIN
+            IF url IS NULL OR btrim(url) = '' THEN
+                RETURN NULL;
+            END IF;
+            raw := btrim(url);
+            raw := regexp_replace(raw, '^https?://', '', 'i');
+            raw := split_part(raw, '#', 1);
+            raw := split_part(raw, '?', 1);
+            host := lower(split_part(raw, '/', 1));
+            IF host LIKE 'www.%' THEN
+                host := substr(host, 5);
+            END IF;
+            path := substr(raw, length(split_part(raw, '/', 1)) + 1);
+            path := regexp_replace(path, '/+$', '');
+            IF host = '' THEN
+                RETURN lower(regexp_replace(btrim(url), '/+$', ''));
+            END IF;
+            RETURN host || path;
+        END;
+        $_$;
+
+--
 -- Name: categories; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -299,7 +331,8 @@ CREATE TABLE IF NOT EXISTS public.opportunities (
     last_verified_at timestamp with time zone,
     deleted_at timestamp with time zone,
     search_vector tsvector GENERATED ALWAYS AS ((((((((((((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::"char") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(description, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(offered_by, ''::text)), 'B'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(education_levels, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(fields_of_study, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(eligibility_notes, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(funding_amount, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(funding_notes, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(city, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(country, ''::text)), 'C'::"char")) || setweight(to_tsvector('english'::regconfig, COALESCE(tags, ''::text)), 'B'::"char"))) STORED,
-    embedding public.vector(1536)
+    embedding public.vector(1536),
+    official_url_normalized text GENERATED ALWAYS AS (public.normalize_opportunity_url(official_url)) STORED
 );
 
 --
@@ -573,6 +606,12 @@ COMMENT ON COLUMN public.opportunities.search_vector IS 'Generated full-text sea
 COMMENT ON COLUMN public.opportunities.embedding IS 'Nullable pgvector embedding filled after save.';
 
 --
+-- Name: COLUMN opportunities.official_url_normalized; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.opportunities.official_url_normalized IS 'Official URL normalised for duplicate checks: lowercase host, no scheme, www, trailing slash, query, or fragment.';
+
+--
 -- Name: rate_limits; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -837,6 +876,12 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_deadline ON public.opportunities USI
 CREATE INDEX IF NOT EXISTS ix_opportunities_embedding ON public.opportunities USING hnsw (embedding public.vector_cosine_ops);
 
 --
+-- Name: ix_opportunities_official_url_normalized; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX IF NOT EXISTS ix_opportunities_official_url_normalized ON public.opportunities USING btree (official_url_normalized);
+
+--
 -- Name: ix_opportunities_public_deadline; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -859,6 +904,12 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_status_id ON public.opportunities US
 --
 
 CREATE INDEX IF NOT EXISTS ix_rate_limits_window_start ON public.rate_limits USING btree (window_start);
+
+--
+-- Name: uq_opportunities_official_url_normalized; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_opportunities_official_url_normalized ON public.opportunities USING btree (official_url_normalized) WHERE ((official_url_normalized IS NOT NULL) AND (official_url_normalized <> 'scholarships.gov.in'::text));
 
 --
 -- Name: opportunities opportunities_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
