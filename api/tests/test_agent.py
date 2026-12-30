@@ -73,6 +73,82 @@ def test_agent_does_not_publish_from_chat(client, admin_headers, monkeypatch):
     assert public.status_code == 404
 
 
+def test_normalise_accepts_null_booleans_and_tag_lists():
+    from beyond_api.agent.normalise import normalise_extracted
+    from beyond_api.schemas import OpportunityWrite
+
+    cleaned, notes = normalise_extracted(
+        {
+            "slug": "daad-normalise-draft",
+            "title": "DAAD scholarship",
+            "category_code": "scholarship",
+            "official_url": "https://www.daad.de/en/",
+            "women_only": None,
+            "is_rolling": None,
+            "is_verified": None,
+            "tags": ["cyberattack", "scholarship", "DAAD"],
+            "min_age": "18",
+            "application_deadline": "not-a-date",
+        }
+    )
+    payload = OpportunityWrite.model_validate(cleaned)
+    assert payload.women_only is False
+    assert payload.is_rolling is False
+    assert payload.tags == "cyberattack, scholarship, DAAD"
+    assert payload.min_age == 18
+    assert payload.application_deadline is None
+    assert "women_only" in notes
+    assert "tags" in notes
+    assert "application_deadline" in notes
+
+
+def test_agent_saves_messy_model_output(client, admin_headers, monkeypatch):
+    messy = {
+        "slug": "messy-agent-draft",
+        "title": "Messy Agent Draft",
+        "category_code": "scholarship",
+        "official_url": "https://example.com/messy-agent-draft",
+        "women_only": None,
+        "is_rolling": None,
+        "tags": ["cyberattack", "notice", "DAAD"],
+        "summary": "Extracted from messy model output.",
+    }
+    monkeypatch.setattr(graph_module, "complete_json", lambda messages: dict(messy))
+    response = client.post(
+        "/api/v1/admin/agent/chat",
+        headers=admin_headers,
+        json={"message": "Please add this scholarship from the pasted notes about Messy Agent Draft."},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["draft"] is not None
+    assert body["draft"]["status"]["code"] == "draft"
+    assert body["draft"]["women_only"] is False
+    assert body["draft"]["tags"] == "cyberattack, notice, DAAD"
+    assert "tags" in body["dropped_fields"]
+    public = client.get("/api/v1/opportunities/messy-agent-draft")
+    assert public.status_code == 404
+
+
+def test_agent_asks_for_text_when_page_cannot_be_read(client, admin_headers, monkeypatch):
+    from beyond_api.agent.fetch import PageFetchError
+
+    def fail_fetch(url):
+        raise PageFetchError("Could not read that page.")
+
+    monkeypatch.setattr(graph_module, "fetch_page_text", fail_fetch)
+    response = client.post(
+        "/api/v1/admin/agent/chat",
+        headers=admin_headers,
+        json={"message": "Please draft this opportunity", "url": "https://www.studyinaustralia.gov.au/"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["draft"] is None
+    assert "couldn't read that page" in body["reply"]
+    assert "poster" in body["reply"]
+
+
 def test_agent_thread_is_scoped(client, admin_headers, monkeypatch):
     monkeypatch.setattr(graph_module, "complete_json", lambda messages: dict(EXTRACTED))
     created = client.post(

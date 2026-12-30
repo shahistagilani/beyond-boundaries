@@ -9,7 +9,8 @@ from uuid import UUID
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from beyond_api.agent.fetch import fetch_page_text
+from beyond_api.agent.fetch import PageFetchError, fetch_page_text
+from beyond_api.agent.normalise import normalise_extracted
 from beyond_api.agent.model import ModelUnavailable, complete, complete_json
 from beyond_api.catalogue import (
     create_opportunity_row,
@@ -35,6 +36,7 @@ class AgentState(TypedDict, total=False):
     image_url: str | None
     image_data_url: str | None
     page_text: str
+    dropped_fields: list[str]
     intent: str
     extracted: dict[str, Any]
     duplicates: list[dict[str, Any]]
@@ -58,7 +60,21 @@ def intake(state: AgentState) -> AgentState:
     page_text = state.get("page_text") or ""
     url = state.get("source_url")
     if url and not page_text:
-        page_text = fetch_page_text(url)
+        try:
+            page_text = fetch_page_text(url)
+        except PageFetchError:
+            pasted = (state.get("message") or "").strip()
+            has_other_source = bool(state.get("image_url") or state.get("image_data_url") or len(pasted) > 80)
+            if not has_other_source:
+                return {
+                    "page_text": "",
+                    "intent": "error",
+                    "error": "page_unreadable",
+                    "reply": (
+                        "I couldn't read that page. Paste the opportunity text or upload a poster photo, "
+                        "and I will draft it from that."
+                    ),
+                }
     return {"page_text": page_text, "error": None}
 
 
@@ -84,6 +100,8 @@ def classify(state: AgentState) -> AgentState:
 
 def route_intent(state: AgentState) -> Literal["extract", "command", "help"]:
     intent = state.get("intent") or "help"
+    if intent == "error":
+        return "help"
     if intent == "create":
         return "extract"
     if intent in {"search", "publish_blocked", "archive", "update", "confirm"}:
@@ -102,20 +120,31 @@ def extract(state: AgentState) -> AgentState:
         if part
     )
     user_content: Any = (
-        "Extract one student opportunity as JSON with keys: slug, title, category_code, "
+        "Extract the student opportunity itself as JSON with keys: slug, title, category_code, "
         "official_url, summary, description, offered_by, offered_by_details, women_only, "
         "is_rolling, min_age, max_age, min_class, max_class, education_levels, fields_of_study, "
         "eligibility_basis_code, eligibility_notes, location_mode_code, city, country, "
         "funding_type_code, funding_amount, funding_notes, application_opens, application_deadline, "
         "program_start, program_end, timeline_notes, application_url, tags. "
+        "Ignore site banners, cookie notices, cyberattack or outage notices, and unrelated news. "
+        "If the page lists many programmes, extract the one the admin asked for, or the main programme "
+        "the page is about. "
         "Use lookup codes only: category scholarship|grant|exchange|fellowship|conference|mun|internship|externship; "
         "location_mode online|in_person|hybrid; funding_type fully_funded|partial|stipend|free|paid; "
         "eligibility_basis merit|need|merit_and_need|open. status_code must be draft. "
+        "women_only and is_rolling must be true or false, never null. "
+        "tags must be a single comma-separated string, not a list. "
         "Use null when a fact is not stated. Dates must be YYYY-MM-DD.\n\n"
         f"SOURCE:\n{source[:14000]}"
     )
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": "You extract catalogue fields for Beyond Boundaries. Reply with JSON only."},
+        {
+            "role": "system",
+            "content": (
+                "You extract one learning opportunity for students in India. "
+                "Ignore homepage banners and incident notices. Reply with JSON only."
+            ),
+        },
     ]
     image = state.get("image_data_url") or state.get("image_url")
     if image:
@@ -176,16 +205,22 @@ def create_draft(state: AgentState) -> AgentState:
     extracted = dict(state.get("extracted") or {})
     extracted["status_code"] = "draft"
     session = _session()
+    dropped: list[str] = []
     try:
-        allowed = set(OpportunityWrite.model_fields)
-        payload = OpportunityWrite.model_validate({key: value for key, value in extracted.items() if key in allowed})
+        cleaned, dropped = normalise_extracted(extracted)
+        payload = OpportunityWrite.model_validate(cleaned)
         row = create_opportunity_row(session, payload, state.get("actor") or "admin")
         draft = serialize_opportunity(row).model_dump(mode="json")
     except Exception as exc:
         return {"error": str(exc), "reply": f"Could not save the draft: {exc}", "intent": "error"}
     finally:
         session.close()
-    return {"draft": draft}
+    result: AgentState = {"draft": draft, "dropped_fields": dropped}
+    if dropped:
+        result["reply"] = (
+            f"Draft saved. I adjusted or dropped these fields: {', '.join(dropped)}."
+        )
+    return result
 
 
 def await_confirmation(state: AgentState) -> AgentState:
@@ -320,7 +355,11 @@ def build_graph(checkpointer):
     graph.add_node("command", run_command)
     graph.add_node("help", help_reply)
     graph.add_edge(START, "intake")
-    graph.add_edge("intake", "classify")
+    graph.add_conditional_edges(
+        "intake",
+        lambda state: "help" if state.get("intent") == "error" else "classify",
+        {"help": "help", "classify": "classify"},
+    )
     graph.add_conditional_edges("classify", route_intent, {"extract": "extract", "command": "command", "help": "help"})
     graph.add_edge("extract", "duplicates")
     graph.add_edge("duplicates", "draft")
@@ -343,6 +382,7 @@ def public_result(state: dict[str, Any], interrupt_payload: dict[str, Any] | Non
         "duplicates": state.get("duplicates") or [],
         "confirmation": confirmation,
         "error": state.get("error"),
+        "dropped_fields": state.get("dropped_fields") or [],
     }
 
 
