@@ -150,7 +150,12 @@ export function Explore() {
         </form>
 
         <p className="mt-6 text-sm font-extrabold" aria-live="polite">
-          {loading ? 'Looking through the catalogue…' : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
+          {loading
+            ? 'Looking through the catalogue…'
+            : results.length < headingCount
+              ? `Showing ${results.length} of ${headingCount} opportunities`
+              : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
+          {!loading && q.trim() ? ' · Search ranks by match, so sort is not applied.' : ''}
         </p>
 
         {error ? (

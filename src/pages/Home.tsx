@@ -36,6 +36,7 @@ export function Home() {
   const [query, setQuery] = useState('')
   const [categories, setCategories] = useState<LookupValue[]>([])
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     Promise.all([
@@ -45,10 +46,12 @@ export function Home() {
       .then(([lookups, body]) => {
         setCategories(lookups.categories)
         setOpportunities(body.items)
+        setLoadError('')
       })
       .catch(() => {
         setCategories([])
         setOpportunities([])
+        setLoadError('The catalogue could not be loaded. Try again in a moment.')
       })
   }, [])
 
@@ -94,6 +97,11 @@ export function Home() {
                 Search
               </button>
             </form>
+            {loadError ? (
+              <p className="mt-4 font-semibold text-accent-dark" role="alert">
+                {loadError}
+              </p>
+            ) : null}
             <div className="mt-6 flex flex-wrap gap-2">
               {categories.map((category) => (
                 <Link
@@ -124,7 +132,7 @@ export function Home() {
           <ol className="mt-10 grid gap-5 md:grid-cols-2">
             {problems.map((problem) => (
               <li key={problem.n} className="sticker sticker-hover sticker-tilt bg-card p-5">
-                <p className="font-display text-4xl font-extrabold text-accent">{problem.n}</p>
+                <p className="font-display text-4xl font-extrabold text-accent-dark">{problem.n}</p>
                 <h3 className="mt-2 text-xl font-extrabold">{problem.title}</h3>
                 <p className="mt-2 font-semibold text-muted">{problem.body}</p>
               </li>
@@ -138,7 +146,9 @@ export function Home() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="stamp">Browse by kind</p>
-              <h2 className="mt-4 font-display text-4xl font-extrabold">Eight doors. Pick one.</h2>
+              <h2 className="mt-4 font-display text-4xl font-extrabold">
+                {categories.length > 0 ? `${categories.length} kinds. Pick one.` : 'Pick a kind.'}
+              </h2>
             </div>
             <Link to="/explore" className="font-extrabold underline-offset-4 hover:underline">
               See every opportunity
@@ -147,13 +157,14 @@ export function Home() {
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {categories.map((category, index) => {
               const count = opportunities.filter((item) => item.category.code === category.code).length
+              const countLabel = loadError ? 'Count unavailable' : `${count} listed`
               return (
                 <Link
                   key={category.code}
                   to={`/explore?category=${category.code}`}
                   className={`sticker sticker-hover sticker-tilt block p-5 ${categoryTone[index]}`}
                 >
-                  <p className="text-sm font-extrabold">{count} listed</p>
+                  <p className="text-sm font-extrabold">{countLabel}</p>
                   <h3 className="mt-8 font-display text-2xl font-extrabold">{category.label}</h3>
                 </Link>
               )
@@ -171,7 +182,7 @@ export function Home() {
               ['3', 'Apply officially', 'Share what fits, then apply only on the organiser’s site.'],
             ].map(([n, title, body]) => (
               <div key={n} className="rounded-[1.4rem] border-[3px] border-ink bg-card p-5 text-ink shadow-[6px_6px_0_#163583]">
-                <p className="font-display text-4xl font-extrabold text-accent">{n}</p>
+                <p className="font-display text-4xl font-extrabold text-accent-dark">{n}</p>
                 <h2 className="mt-2 text-2xl font-extrabold">{title}</h2>
                 <p className="mt-2 font-semibold text-muted">{body}</p>
               </div>

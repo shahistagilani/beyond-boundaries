@@ -34,7 +34,9 @@ export function About() {
             Every listing points to the organiser’s own page. Beyond Boundaries does not run applications, charge students, or promise that a programme is open. If a deadline or amount was not confirmed from an official source, the listing says “Check official site”.
           </p>
           <p>
-            The catalogue currently holds {count ?? 'the open'} opportunities that are still open. Closed dates drop off the public list automatically.
+            {count === null
+              ? 'The catalogue lists opportunities that are still open. Closed dates drop off the public list automatically.'
+              : `The catalogue currently holds ${count} opportunities that are still open. Closed dates drop off the public list automatically.`}
           </p>
           <p>There are no student accounts, bookmarks, or saved lists. Nothing about a visitor is stored.</p>
           <div className="flex items-center gap-4">

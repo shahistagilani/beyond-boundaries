@@ -22,8 +22,12 @@ export function Submit() {
 
   async function copyDraft() {
     if (!draft) return
-    await navigator.clipboard.writeText(draft)
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(draft)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
   }
 
   return (
