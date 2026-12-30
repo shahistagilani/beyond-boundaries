@@ -92,7 +92,7 @@ export function Layout() {
             </p>
             <p className="mt-2 text-sm font-extrabold tracking-[0.14em] text-accent uppercase">The world is your classroom</p>
             <p className="mt-2 max-w-md text-sm text-[#f3e7d4]">
-              A cheerful map of learning opportunities for students in India. The official page is still the boss, so check it before you apply.
+              Free to use. No sign-up. Nothing about you is stored. Always check the official page before you apply.
             </p>
           </div>
           <div className="flex flex-wrap gap-4 text-sm font-extrabold">

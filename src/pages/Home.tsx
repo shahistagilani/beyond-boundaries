@@ -10,23 +10,23 @@ import { deadlineState } from '../lib/format'
 const problems = [
   {
     n: '01',
-    title: 'The good links play hide and seek',
-    body: 'A scholarship sits on one ministry site, an exchange on another, and a conference on a third. Finding the real page can eat a whole evening.',
+    title: 'Official pages are hard to find',
+    body: 'A scholarship may be on a ministry site, an exchange on another, and a conference on a third. Finding the real page can take an evening.',
   },
   {
     n: '02',
-    title: 'Deadlines do not send reminders',
-    body: 'Some windows are short. Some open once a year. Miss the date, and a brilliant option quietly closes.',
+    title: 'Deadlines are easy to miss',
+    body: 'Some windows are short. Some open once a year. If you miss the date, the opportunity closes.',
   },
   {
     n: '03',
-    title: 'Eligibility reads like homework',
-    body: 'Age, marks, income, course and citizenship rules are often written for offices, not for a Class 12 student on a phone.',
+    title: 'Eligibility is hard to read on a phone',
+    body: 'Age, marks, income, course, and citizenship rules are often written for offices, not for a Class 12 student.',
   },
   {
     n: '04',
-    title: 'Not everyone has a guide nearby',
-    body: 'Counsellors help, when you have one. Beyond Boundaries puts the official starting point in one friendly list.',
+    title: 'Not everyone has a counsellor nearby',
+    body: 'A counsellor helps when you have one. Beyond Boundaries puts the official starting point in one list, so you can check it yourself.',
   },
 ]
 
@@ -54,7 +54,7 @@ export function Home() {
       .catch(() => {
         setCategories([])
         setOpportunities([])
-        setLoadError('The catalogue could not be loaded. Try again in a moment.')
+        setLoadError('Opportunities could not be loaded. Please try again in a moment.')
       })
   }, [])
 
@@ -89,7 +89,7 @@ export function Home() {
     <>
       <PageMeta
         title="Beyond Boundaries — learning opportunities for students in India"
-        description="Beyond Boundaries helps students in India find scholarships, exchanges, fellowships, conferences, Model UN, internships and externships, with links to official pages."
+        description="Find scholarships, exchanges, internships and more for students in India. Each opportunity links to the official page. Free to use, with no sign-up."
         path="/"
       />
       <section className="relative overflow-hidden border-b-[3px] border-ink bg-coral">
@@ -105,13 +105,13 @@ export function Home() {
             </p>
             <form id="search" onSubmit={onSearch} className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row" role="search">
               <label className="sr-only" htmlFor="home-search">
-                Describe what you&apos;re looking for
+                Search for an opportunity
               </label>
               <input
                 id="home-search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Describe what you're looking for"
+                placeholder="Try: scholarship for Class 12"
                 className="field min-h-14 flex-1 rounded-full px-5 text-base"
               />
               <button type="submit" className="btn-accent min-h-14 px-6 text-base">
@@ -146,7 +146,7 @@ export function Home() {
           <Reveal>
             <p className="stamp">Why this is hard</p>
             <h2 className="mt-4 max-w-2xl font-display text-4xl leading-tight font-extrabold sm:text-5xl">
-              Great chances exist. Finding them is the messy bit.
+              Good opportunities exist. Finding the official page takes time.
             </h2>
             <Squiggle className="mt-4 h-6 w-40" />
           </Reveal>
@@ -168,17 +168,17 @@ export function Home() {
             <div>
               <p className="stamp">Browse by kind</p>
               <h2 className="mt-4 font-display text-4xl font-extrabold">
-                {categories.length > 0 ? `${categories.length} kinds. Pick one.` : 'Pick a kind.'}
+                Start with the kind of opportunity you want
               </h2>
             </div>
             <Link to="/explore" className="font-extrabold underline-offset-4 hover:underline">
-              See every opportunity
+              Browse all opportunities
             </Link>
           </div>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {categories.map((category, index) => {
               const count = opportunities.filter((item) => item.category.code === category.code).length
-              const countLabel = loadError ? 'Count unavailable' : `${count} listed`
+              const countLabel = loadError ? 'Count unavailable' : `${count} open`
               return (
                 <Link
                   key={category.code}
@@ -198,9 +198,9 @@ export function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1fr_auto]">
           <div className="grid gap-6 md:grid-cols-3">
             {[
-              ['1', 'Search', 'Describe a subject, a country, or a kind of chance.'],
-              ['2', 'Filter', 'Narrow by category, place, funding, or women-only programmes.'],
-              ['3', 'Apply officially', 'Share what fits, then apply only on the organiser’s site.'],
+              ['1', 'Search', 'Type a subject, a country, or the kind of opportunity you want.'],
+              ['2', 'See if you qualify', 'Check class, place, funding, and who the opportunity is for.'],
+              ['3', 'Apply on the official site', 'Share what fits, then apply only on the organiser’s page.'],
             ].map(([n, title, body]) => (
               <div key={n} className="rounded-[1.4rem] border-[3px] border-ink bg-card p-5 text-ink shadow-[6px_6px_0_#163583]">
                 <p className="font-display text-4xl font-extrabold text-accent-dark">{n}</p>
@@ -220,10 +220,10 @@ export function Home() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="stamp">Tick tock</p>
+                <p className="stamp">Dates to check</p>
                 <h2 className="mt-4 font-display text-4xl font-extrabold">Closing soon</h2>
                 <p className="mt-3 max-w-2xl font-semibold text-muted">
-                  These have a confirmed date in the next few weeks. Dates move, so open the official page before you apply.
+                  These have a confirmed date in the next few weeks. Dates can change, so check the official page before you apply.
                 </p>
               </div>
               <div className="flex items-center gap-3">

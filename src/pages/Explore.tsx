@@ -59,7 +59,7 @@ function ExploreLanding() {
       })
       .catch(() => {
         setCounts(null)
-        setCountsError('Browse counts could not be loaded. Try again in a moment.')
+        setCountsError('The browse counts could not be loaded. Please try again in a moment.')
       })
     fetchOpportunities(new URLSearchParams({ page_size: '6', sort: 'deadline', deadline_window: 'closing_soon' }))
       .then((body) => setClosingSoon(body.items.slice(0, 6)))
@@ -70,15 +70,15 @@ function ExploreLanding() {
     <>
       <PageMeta
         title="Explore opportunities"
-        description="Browse scholarships, exchanges, internships and more for students in India by kind, place, funding, who they are for, and deadline."
+        description="Browse open scholarships, exchanges, internships and more for students in India by kind, place, funding, who they are for, and deadline."
         path="/explore"
       />
       <section className="border-b-[3px] border-ink bg-lilac">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="stamp">Explore</p>
-          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Pick a path and see what is open</h1>
+          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Find an opportunity that fits you</h1>
           <p className="mt-4 max-w-2xl font-semibold">
-            Browse by kind, how you join, funding, who it is for, or when it closes. Each chip shows how many chances are open now.
+            Browse by kind, how you take part, funding, who it is for, or when it closes. Each choice shows how many opportunities are open now.
           </p>
         </div>
       </section>
@@ -95,7 +95,7 @@ function ExploreLanding() {
                 to="/explore?deadline_window=closing_soon"
                 className="inline-flex min-h-11 items-center font-extrabold underline-offset-4 hover:underline"
               >
-                See all
+                See all closing soon
               </Link>
             </div>
             <div className="chip-fade chip-fade-mint mt-6">
@@ -112,10 +112,10 @@ function ExploreLanding() {
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {countsError ? <p className="sticker p-5 font-semibold text-muted">{countsError}</p> : null}
         <KindTiles items={counts?.kind} loading={!counts && !countsError} />
-        <BrowseSection title="By mode" param="location_mode" items={counts?.mode} loading={!counts && !countsError} />
-        <BrowseSection title="By funding" param="funding_group" items={counts?.funding} loading={!counts && !countsError} />
-        <BrowseSection title="By who it’s for" param="who" items={counts?.who} loading={!counts && !countsError} />
-        <BrowseSection title="By deadline" param="deadline_window" items={counts?.deadline} loading={!counts && !countsError} />
+        <BrowseSection title="How you take part" param="location_mode" items={counts?.mode} loading={!counts && !countsError} />
+        <BrowseSection title="What it costs" param="funding_group" items={counts?.funding} loading={!counts && !countsError} />
+        <BrowseSection title="Who it is for" param="who" items={counts?.who} loading={!counts && !countsError} />
+        <BrowseSection title="When it closes" param="deadline_window" items={counts?.deadline} loading={!counts && !countsError} />
 
         <div className="mt-10">
           <GuidePanel />
@@ -273,7 +273,7 @@ function ExploreResults() {
       .catch(() => {
         setResults([])
         setTotal(0)
-        setError('The catalogue could not be loaded. Try again in a moment.')
+        setError('Opportunities could not be loaded. Please try again in a moment.')
       })
       .finally(() => setLoading(false))
   }, [q, category, locationMode, fundingType, fundingGroup, womenOnly, who, deadlineWindow, sort, page])
@@ -295,7 +295,7 @@ function ExploreResults() {
   }, [loading, location.pathname, location.search])
 
   const contextLine = loading
-    ? 'Looking through the catalogue…'
+    ? 'Loading opportunities…'
     : viewContext({
         q,
         category,
@@ -324,15 +324,15 @@ function ExploreResults() {
     <>
       <PageMeta
         title="Explore opportunities"
-        description="Search and filter scholarships, exchanges, internships and more for students in India."
+        description="See matching scholarships, exchanges, internships and more for students in India, with links to official pages."
         path="/explore"
       />
       <section className="border-b-[3px] border-ink bg-lilac">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="stamp">Explore</p>
-          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Opportunities, minus the scavenger hunt</h1>
+          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Open opportunities that match your search</h1>
           <p className="mt-4 max-w-2xl font-semibold">
-            Describe what you are looking for, or use a few simple filters. If a date or amount was not confirmed, the card says so.
+            Check the deadline and who can apply. If a date or amount was not confirmed, the card says “Check official site”.
           </p>
           <Link
             to={q.trim() ? `/?q=${encodeURIComponent(q.trim())}#search` : '/#search'}
@@ -346,7 +346,7 @@ function ExploreResults() {
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <p className="text-sm font-extrabold" aria-live="polite">
           {contextLine}
-          {!loading && q.trim() ? ' · Search ranks by match, so sort is not applied.' : ''}
+          {!loading && q.trim() ? ' · Results are ordered by how closely they match your search.' : ''}
         </p>
 
         {error ? (
@@ -359,7 +359,7 @@ function ExploreResults() {
           </div>
         ) : results.length === 0 ? (
           <p className="sticker mt-6 p-6 font-semibold text-muted">
-            Nothing matches this view. Start a new search from the home page.
+            No open opportunities match this view. Try another search from the home page.
           </p>
         ) : (
           <>
@@ -374,7 +374,7 @@ function ExploreResults() {
               </p>
               {canLoadMore ? (
                 <button type="button" className="btn-ink min-h-12 px-5" onClick={loadMore}>
-                  Load more
+                  Show more opportunities
                 </button>
               ) : null}
             </div>

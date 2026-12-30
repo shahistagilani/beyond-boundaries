@@ -10,7 +10,7 @@ export function Submit() {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const text = [
-      'Opportunity suggestion for Beyond Boundaries',
+      'Opportunity note for Beyond Boundaries',
       `Title: ${String(data.get('title') ?? '')}`,
       `Organiser: ${String(data.get('organiser') ?? '')}`,
       `Official URL: ${String(data.get('url') ?? '')}`,
@@ -35,16 +35,16 @@ export function Submit() {
     <>
       <PageMeta
         title="Submit an opportunity"
-        description="Prepare a note about a learning opportunity. Nothing from this form is stored."
+        description="Prepare a note about an opportunity. This form does not send the note, and nothing from it is stored."
         path="/submit"
       />
       <section className="border-b-[3px] border-ink bg-sun">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-10 sm:px-6">
           <div>
             <p className="stamp">Submit</p>
-            <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Know a chance we missed?</h1>
+            <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Know an opportunity we missed?</h1>
             <p className="mt-4 text-lg font-semibold">
-              Fill the form to prepare a note you can keep or send to whoever maintains the list. Please include the official page. Nothing from this form is stored.
+              Fill this form to prepare a note. The note is not sent automatically. Copy it and share it with whoever maintains the list. Please include the official page. Nothing from this form is stored.
             </p>
           </div>
           <div className="hidden sm:block">
@@ -76,13 +76,13 @@ export function Submit() {
             <textarea id="notes" name="notes" rows={4} className="field" />
           </label>
           <button type="submit" className="btn-ink">
-            Prepare note
+            Prepare a note to copy
           </button>
         </form>
 
         {draft ? (
           <div className="sticker mt-6 p-5">
-            <h2 className="font-extrabold">Your note</h2>
+            <h2 className="font-extrabold">Your note is ready to copy</h2>
             <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-sm text-muted">{draft}</pre>
             <button type="button" onClick={copyDraft} className="btn-ghost mt-4 text-sm">
               {copied ? 'Copied' : 'Copy note'}

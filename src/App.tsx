@@ -17,7 +17,7 @@ const AdminOpportunity = lazy(() =>
 
 export default function App() {
   return (
-    <Suspense fallback={<p className="mx-auto max-w-3xl px-4 py-16 font-semibold">Loading…</p>}>
+    <Suspense fallback={<p className="mx-auto max-w-3xl px-4 py-16 font-semibold">Loading the page…</p>}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />

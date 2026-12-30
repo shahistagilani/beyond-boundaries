@@ -72,7 +72,7 @@ export function OpportunityDetailView({
                   rel="noopener noreferrer"
                   className="btn-accent w-full text-sm sm:w-auto"
                 >
-                  Apply on official site
+                  Apply on the official site
                 </a>
                 <ShareButton
                   title={opportunity.title}
@@ -141,13 +141,13 @@ export function OpportunityDetailView({
               />
             ) : null}
             <DetailField
-              label="Location"
+              label="Where"
               value={
                 [opportunity.location_mode?.label, opportunity.city, opportunity.country].filter(Boolean).join(', ') ||
                 null
               }
             />
-            <DetailField label="Cost" value={opportunity.funding_type?.label ?? null} />
+            <DetailField label="Cost to join" value={opportunity.funding_type?.label ?? null} />
             {opportunity.tags ? <DetailField label="Tags" value={opportunity.tags} /> : null}
             {opportunity.last_verified_at ? (
               <DetailField label="Last verified" value={formatVerified(opportunity.last_verified_at)} />
@@ -156,7 +156,7 @@ export function OpportunityDetailView({
         </div>
 
         <p className="mt-6 rounded-[1.4rem] border-[3px] border-ink bg-mint p-5 text-sm font-semibold">
-          Beyond Boundaries does not accept applications. Use the official page, and treat every date and amount as something to re-check before you apply.
+          Beyond Boundaries does not accept applications or guarantee selection. Apply on the official site, and check every date and amount there before you apply.
         </p>
       </article>
     </>
@@ -179,7 +179,7 @@ function DetailBackNav({ category, slug }: { category: string; slug: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <button type="button" className="btn-ghost min-h-12 px-4 text-sm" onClick={goBack}>
-        ← Back to Explore
+        Back to Explore
       </button>
       <nav aria-label="Breadcrumb" className="text-sm font-extrabold text-muted">
         <Link to="/explore" className="underline-offset-4 hover:underline">

@@ -33,7 +33,7 @@ export function ShareButton({ title, text, path, fullWidth = false, tone = 'sun'
       setCopied(true)
     } catch {
       setCopied(false)
-      setCopyError('Could not copy the link.')
+      setCopyError('The link could not be copied. Try again.')
     }
   }
 
@@ -46,7 +46,7 @@ export function ShareButton({ title, text, path, fullWidth = false, tone = 'sun'
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${title}\nCheck the deadline and apply on the official site:\n${url}`)}`
 
   return (
     <div className={`relative ${fullWidth ? 'w-full sm:w-auto' : ''} ${open ? 'z-30' : ''}`}>
@@ -57,7 +57,7 @@ export function ShareButton({ title, text, path, fullWidth = false, tone = 'sun'
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        Share
+        Share this opportunity
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 z-30 mt-2 grid min-w-44 gap-2 rounded-2xl border-[3px] border-ink bg-card p-3 shadow-[4px_4px_0_#163583]">
