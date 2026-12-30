@@ -67,6 +67,60 @@ test('admin sign-in is shown when signed out', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
 })
 
+test('Drafty page keeps the review queue link and shows a mocked draft', async ({ page }) => {
+  await page.route('**/get-session', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        session: { token: 'test-admin-token' },
+        user: { email: 'admin@example.com', name: 'Admin' },
+      }),
+    })
+  })
+  await page.route('**/api/v1/admin/agent/chat', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        thread_id: 'thread-test',
+        reply: 'I drafted TEST-Drafty preview. Check the fields before you save.',
+        waiting_for_confirmation: true,
+        duplicates: [],
+        dropped_fields: [],
+        draft: {
+          id: '22222222-2222-2222-2222-222222222222',
+          slug: 'test-drafty-preview',
+          title: 'TEST-Drafty preview',
+          summary: 'A mocked draft.',
+          official_url: 'https://example.com/test-drafty-preview',
+          category: { code: 'scholarship', label: 'Scholarship' },
+          status: { code: 'draft', label: 'Draft' },
+          women_only: false,
+          is_rolling: false,
+          is_verified: false,
+          is_open: true,
+        },
+      }),
+    })
+  })
+  await page.goto('/admin/agent')
+  await expect(page.getByRole('heading', { name: "Hey, I'm Drafty, your agent." })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('link', { name: 'Back to Review Queue' })).toHaveAttribute('href', '/admin')
+  await expect(page.getByText('No messages yet.')).toHaveCount(0)
+  const labels = await page.locator('form label').allTextContents()
+  expect(labels[0]).toContain('Official link (best source)')
+  expect(labels[1]).toContain('Notes (optional)')
+  await expect(page.getByText('Paste the official page. Drafty reads it first.')).toBeVisible()
+  await page.getByRole('textbox', { name: /Official link/ }).fill('https://example.com/test-drafty-preview')
+  await page.getByRole('button', { name: 'Ask Drafty' }).click()
+  await expect(page.getByText('I drafted TEST-Drafty preview. Check the fields before you save.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit draft' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Admin view' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Student view' })).toBeVisible()
+})
+
 test('admin queue renders with a mocked session', async ({ page }) => {
   await page.route('**/get-session', async (route) => {
     await route.fulfill({

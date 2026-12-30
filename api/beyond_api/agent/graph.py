@@ -38,6 +38,7 @@ class AgentState(TypedDict, total=False):
     image_data_url: str | None
     page_text: str
     dropped_fields: list[str]
+    source_conflicts: list[str]
     intent: str
     extracted: dict[str, Any]
     duplicates: list[dict[str, Any]]
@@ -110,44 +111,63 @@ def route_intent(state: AgentState) -> Literal["extract", "command", "help"]:
     return "help"
 
 
-def extract(state: AgentState) -> AgentState:
-    source = "\n\n".join(
-        part
-        for part in [
-            state.get("message") or "",
-            f"Source URL: {state.get('source_url')}" if state.get("source_url") else "",
-            state.get("page_text") or "",
-        ]
-        if part
-    )
+EXTRACT_KEYS = (
+    "slug, title, category_code, official_url, summary, description, offered_by, offered_by_details, women_only, "
+    "is_rolling, min_age, max_age, min_class, max_class, education_levels, fields_of_study, "
+    "eligibility_basis_code, eligibility_notes, location_mode_code, city, country, "
+    "funding_type_code, funding_amount, funding_notes, application_opens, application_deadline, "
+    "program_start, program_end, timeline_notes, application_url, tags"
+)
+EXTRACT_RULES = (
+    "Ignore site banners, cookie notices, cyberattack or outage notices, and unrelated news. "
+    "If the page lists many programmes, extract the one the admin asked for, or the main programme "
+    "the page is about. "
+    "Use lookup codes only: category scholarship|grant|exchange|fellowship|conference|mun|internship|externship; "
+    "location_mode online|in_person|hybrid; funding_type fully_funded|partial|stipend|free|paid; "
+    "eligibility_basis merit|need|merit_and_need|open. status_code must be draft. "
+    "women_only and is_rolling must be true or false, never null. "
+    "tags must be a single comma-separated string, not a list. "
+    "Use null when a fact is not stated. Dates must be YYYY-MM-DD."
+)
+
+
+def _blank(value: Any) -> bool:
+    return value is None or value == "" or value == []
+
+
+def merge_prefer_page(page_fields: dict[str, Any], note_fields: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Keep page values. Use notes only when the page left a field empty."""
+    merged = dict(page_fields)
+    conflicts: list[str] = []
+    for key, note_value in note_fields.items():
+        if key in {"status_code", "is_verified"}:
+            continue
+        page_value = merged.get(key)
+        if _blank(page_value) and not _blank(note_value):
+            merged[key] = note_value
+            continue
+        if not _blank(page_value) and not _blank(note_value) and str(page_value).strip().lower() != str(note_value).strip().lower():
+            conflicts.append(key)
+    return merged, conflicts
+
+
+def _extract_json(state: AgentState, source_label: str, source_text: str, include_image: bool) -> dict[str, Any]:
     user_content: Any = (
-        "Extract the student opportunity itself as JSON with keys: slug, title, category_code, "
-        "official_url, summary, description, offered_by, offered_by_details, women_only, "
-        "is_rolling, min_age, max_age, min_class, max_class, education_levels, fields_of_study, "
-        "eligibility_basis_code, eligibility_notes, location_mode_code, city, country, "
-        "funding_type_code, funding_amount, funding_notes, application_opens, application_deadline, "
-        "program_start, program_end, timeline_notes, application_url, tags. "
-        "Ignore site banners, cookie notices, cyberattack or outage notices, and unrelated news. "
-        "If the page lists many programmes, extract the one the admin asked for, or the main programme "
-        "the page is about. "
-        "Use lookup codes only: category scholarship|grant|exchange|fellowship|conference|mun|internship|externship; "
-        "location_mode online|in_person|hybrid; funding_type fully_funded|partial|stipend|free|paid; "
-        "eligibility_basis merit|need|merit_and_need|open. status_code must be draft. "
-        "women_only and is_rolling must be true or false, never null. "
-        "tags must be a single comma-separated string, not a list. "
-        "Use null when a fact is not stated. Dates must be YYYY-MM-DD.\n\n"
-        f"SOURCE:\n{source[:14000]}"
+        f"Extract the student opportunity itself as JSON with keys: {EXTRACT_KEYS}. "
+        f"{EXTRACT_RULES}\n\n{source_label}:\n{source_text[:14000]}"
     )
     messages: list[dict[str, Any]] = [
         {
             "role": "system",
             "content": (
                 "You extract one learning opportunity for students in India. "
+                "The official page is the source of truth when it is present. "
+                "Admin notes may fill gaps only. If a note conflicts with the page, keep the page value. "
                 "Ignore homepage banners and incident notices. Reply with JSON only."
             ),
         },
     ]
-    image = state.get("image_data_url") or state.get("image_url")
+    image = (state.get("image_data_url") or state.get("image_url")) if include_image else None
     if image:
         messages.append(
             {
@@ -160,8 +180,26 @@ def extract(state: AgentState) -> AgentState:
         )
     else:
         messages.append({"role": "user", "content": user_content})
+    return complete_json(messages)
+
+
+def extract(state: AgentState) -> AgentState:
+    page_text = (state.get("page_text") or "").strip()
+    notes = (state.get("message") or "").strip()
+    source_url = state.get("source_url")
+    conflicts: list[str] = []
     try:
-        extracted = complete_json(messages)
+        if page_text:
+            page_source = "\n\n".join(
+                part for part in [f"Source URL: {source_url}" if source_url else "", page_text] if part
+            )
+            extracted = _extract_json(state, "PRIMARY PAGE", page_source, include_image=True)
+            if notes:
+                note_fields = _extract_json(state, "SECONDARY NOTES", notes, include_image=False)
+                extracted, conflicts = merge_prefer_page(extracted, note_fields)
+        else:
+            fallback = "\n\n".join(part for part in [notes, f"Source URL: {source_url}" if source_url else ""] if part)
+            extracted = _extract_json(state, "SOURCE", fallback or "No page text was available.", include_image=True)
     except ModelUnavailable:
         return {
             "error": "The extraction model is unavailable.",
@@ -184,7 +222,7 @@ def extract(state: AgentState) -> AgentState:
     if state.get("image_url") and not extracted.get("image_url"):
         extracted["image_url"] = state.get("image_url")
         extracted["image_alt"] = extracted.get("image_alt") or title
-    return {"extracted": extracted}
+    return {"extracted": extracted, "source_conflicts": conflicts}
 
 
 def check_duplicates(state: AgentState) -> AgentState:
@@ -242,10 +280,20 @@ def create_draft(state: AgentState) -> AgentState:
     finally:
         session.close()
     result: AgentState = {"draft": draft, "dropped_fields": dropped}
-    if dropped:
-        result["reply"] = (
-            f"Draft saved. I adjusted or dropped these fields: {', '.join(dropped)}."
+    notes = []
+    conflicts = state.get("source_conflicts") or []
+    if conflicts:
+        notes.append(
+            "The official page and the notes disagreed on "
+            + ", ".join(conflicts)
+            + ". I kept the official page."
         )
+    if dropped:
+        notes.append(f"I adjusted or dropped these fields: {', '.join(dropped)}.")
+    if notes:
+        result["reply"] = " ".join(notes) + " Review the draft before you save it."
+    elif state.get("page_text"):
+        result["reply"] = "I drafted this from the official page. Review it before you save."
     return result
 
 
