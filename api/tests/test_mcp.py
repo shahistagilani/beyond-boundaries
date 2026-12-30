@@ -49,6 +49,30 @@ def test_mcp_lists_public_tools(client):
     assert "create_opportunity_draft" in names
 
 
+def test_mcp_public_opportunity_omits_editor_fields(client):
+    _rpc(
+        client,
+        "initialize",
+        {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "pytest", "version": "0"},
+        },
+    )
+    response = _rpc(
+        client,
+        "tools/call",
+        {"name": "get_opportunity", "arguments": {"slug": "csss"}},
+        req_id=4,
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()["result"]["structuredContent"]
+    assert "created_by" not in payload
+    assert "updated_by" not in payload
+    assert "deleted_at" not in payload
+    assert payload["slug"] == "csss"
+
+
 def test_mcp_public_search_tool(client):
     _rpc(
         client,

@@ -573,6 +573,48 @@ COMMENT ON COLUMN public.opportunities.search_vector IS 'Generated full-text sea
 COMMENT ON COLUMN public.opportunities.embedding IS 'Nullable pgvector embedding filled after save.';
 
 --
+-- Name: rate_limits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.rate_limits (
+    bucket text NOT NULL,
+    client_key text NOT NULL,
+    window_start timestamp with time zone NOT NULL,
+    hit_count integer NOT NULL,
+    CONSTRAINT rate_limits_hit_count_check CHECK ((hit_count > 0))
+);
+
+--
+-- Name: TABLE rate_limits; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.rate_limits IS 'Shared request counters for public search, the admin agent, and MCP.';
+
+--
+-- Name: COLUMN rate_limits.bucket; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.rate_limits.bucket IS 'Route group being limited, such as /api/v1/opportunities/search.';
+
+--
+-- Name: COLUMN rate_limits.client_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.rate_limits.client_key IS 'SHA-256 of the client address. Raw IP addresses are not stored.';
+
+--
+-- Name: COLUMN rate_limits.window_start; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.rate_limits.window_start IS 'Start of the fixed window this counter belongs to.';
+
+--
+-- Name: COLUMN rate_limits.hit_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.rate_limits.hit_count IS 'Requests counted for this client in the window.';
+
+--
 -- Name: statuses; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -681,6 +723,18 @@ BEGIN
 END $$;
 
 --
+-- Name: rate_limits rate_limits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'rate_limits_pkey') THEN
+    ALTER TABLE ONLY public.rate_limits
+        ADD CONSTRAINT rate_limits_pkey PRIMARY KEY (bucket, client_key, window_start);
+    END IF;
+END $$;
+
+--
 -- Name: statuses statuses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -783,6 +837,12 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_deadline ON public.opportunities USI
 CREATE INDEX IF NOT EXISTS ix_opportunities_embedding ON public.opportunities USING hnsw (embedding public.vector_cosine_ops);
 
 --
+-- Name: ix_opportunities_public_deadline; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX IF NOT EXISTS ix_opportunities_public_deadline ON public.opportunities USING btree (status_id, application_deadline) WHERE (deleted_at IS NULL);
+
+--
 -- Name: ix_opportunities_search_vector; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -795,10 +855,10 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_search_vector ON public.opportunitie
 CREATE INDEX IF NOT EXISTS ix_opportunities_status_id ON public.opportunities USING btree (status_id);
 
 --
--- Name: ix_opportunities_public_deadline; Type: INDEX; Schema: public; Owner: -
+-- Name: ix_rate_limits_window_start; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX IF NOT EXISTS ix_opportunities_public_deadline ON public.opportunities USING btree (status_id, application_deadline) WHERE (deleted_at IS NULL);
+CREATE INDEX IF NOT EXISTS ix_rate_limits_window_start ON public.rate_limits USING btree (window_start);
 
 --
 -- Name: opportunities opportunities_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

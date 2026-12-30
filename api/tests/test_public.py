@@ -27,7 +27,9 @@ def test_list_opportunities(client):
     assert body["items"]
     first = body["items"][0]
     assert first["status"]["code"] == "published"
-    assert first["deleted_at"] is None
+    assert "deleted_at" not in first
+    assert "created_by" not in first
+    assert "updated_by" not in first
     assert first["is_open"] is True
     assert "official_url" in first
 
