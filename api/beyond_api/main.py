@@ -1,16 +1,20 @@
 """FastAPI application for Beyond Boundaries."""
 
+from __future__ import annotations
+
+import time
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from beyond_api.agent.router import router as agent_router
 from beyond_api.db import get_engine
 from beyond_api.mcp_asgi import EnsureMcpSlash
 from beyond_api.mcp_server import mcp
 from beyond_api.oidc import reset_request_oidc_token, set_request_oidc_token
 from beyond_api.routers import admin, lookups, opportunities
 from beyond_api.schemas import HealthResponse
+from beyond_api.timing import server_timing_header, start_request_timing, timed
 
 mcp_app = mcp.http_app(
     path="/",
@@ -40,6 +44,7 @@ fastapi_app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Server-Timing"],
 )
 
 
@@ -53,10 +58,38 @@ async def capture_vercel_oidc(request: Request, call_next):
         reset_request_oidc_token(handle)
 
 
+@fastapi_app.middleware("http")
+async def add_timing_and_cache(request: Request, call_next):
+    start_request_timing()
+    started = time.perf_counter()
+    path = request.url.path
+    if path.startswith("/api/v1/admin/agent") and not getattr(fastapi_app.state, "agent_loaded", False):
+        from beyond_api.agent.router import router as agent_router
+
+        fastapi_app.include_router(agent_router, prefix="/api/v1")
+        fastapi_app.state.agent_loaded = True
+    response = await call_next(request)
+    total_ms = (time.perf_counter() - started) * 1000
+    timing = server_timing_header()
+    response.headers["Server-Timing"] = f"app;dur={total_ms:.1f}" + (f", {timing}" if timing else "")
+    if path.startswith("/api/v1/admin") or path.startswith("/api/mcp"):
+        response.headers["Cache-Control"] = "no-store"
+    elif request.method == "GET" and path == "/api/v1/lookups":
+        cache = "public, s-maxage=3600, stale-while-revalidate=86400"
+        response.headers["Cache-Control"] = cache
+        response.headers["CDN-Cache-Control"] = cache
+        response.headers["Vercel-CDN-Cache-Control"] = cache
+    elif request.method == "GET" and path.startswith("/api/v1/opportunities"):
+        cache = "public, s-maxage=60, stale-while-revalidate=86400"
+        response.headers["Cache-Control"] = cache
+        response.headers["CDN-Cache-Control"] = cache
+        response.headers["Vercel-CDN-Cache-Control"] = cache
+    return response
+
+
 fastapi_app.include_router(lookups.router, prefix="/api/v1")
 fastapi_app.include_router(opportunities.router, prefix="/api/v1")
 fastapi_app.include_router(admin.router, prefix="/api/v1")
-fastapi_app.include_router(agent_router, prefix="/api/v1")
 fastapi_app.mount("/api/mcp", mcp_app)
 
 
@@ -77,13 +110,13 @@ fastapi_app.mount("/api/mcp", mcp_app)
 def health() -> HealthResponse:
     database_ok = False
     try:
-        with get_engine().connect() as connection:
-            connection.execute(text("SELECT 1"))
+        with timed("db"):
+            with get_engine().connect() as connection:
+                connection.execute(text("SELECT 1"))
         database_ok = True
     except Exception:
         database_ok = False
     return HealthResponse(ok=True, database=database_ok)
 
 
-# Vercel invokes this ASGI app. The wrapper accepts /api/mcp with or without a slash.
 app = EnsureMcpSlash(fastapi_app)

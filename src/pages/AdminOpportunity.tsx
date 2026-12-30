@@ -197,6 +197,7 @@ export function AdminOpportunity() {
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(!id)
   const backTab: AdminTab =
     form.status_code === 'published' || form.status_code === 'archived'
       ? form.status_code
@@ -211,12 +212,17 @@ export function AdminOpportunity() {
 
   useEffect(() => {
     if (!signedIn) return
-    fetchAdminLookups().then(setLookups).catch((error: Error) => setMessage(error.message))
-    if (!id) return
-    Promise.all([fetchAdminOpportunity(id), fetchAdminDuplicates(id)])
-      .then(([item, dupes]) => {
+    const lookupsRequest = fetchAdminLookups()
+    if (!id) {
+      lookupsRequest.then(setLookups).catch((error: Error) => setMessage(error.message))
+      return
+    }
+    Promise.all([lookupsRequest, fetchAdminOpportunity(id), fetchAdminDuplicates(id)])
+      .then(([lookupData, item, dupes]) => {
+        setLookups(lookupData)
         setForm(fromOpportunity(item))
         setDuplicates(dupes.items)
+        setLoaded(true)
       })
       .catch((error: Error) => setMessage(error.message))
   }, [signedIn, id])
@@ -304,6 +310,14 @@ export function AdminOpportunity() {
 
   if (!ready) return <p className="px-4 py-12 font-semibold">Loading…</p>
   if (!signedIn) return <Navigate to="/admin" replace />
+  if (!loaded) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <div className="sticker h-24 animate-pulse" />
+        <div className="sticker mt-6 h-80 animate-pulse" />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">

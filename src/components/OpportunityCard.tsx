@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { Opportunity } from '../lib/api'
+import { prefetchOpportunity, type Opportunity } from '../lib/api'
 import { deadlineState, formatDeadline } from '../lib/format'
 import { ShareButton } from './ShareButton'
 
@@ -11,7 +11,11 @@ export function OpportunityCard({ opportunity }: Props) {
   const state = deadlineState(opportunity)
 
   return (
-    <article className="sticker sticker-hover sticker-tilt relative z-0 flex h-full flex-col overflow-visible p-5 focus-within:z-20 hover:z-20">
+    <article
+      className="sticker sticker-hover sticker-tilt relative z-0 flex h-full flex-col overflow-visible p-5 focus-within:z-20 hover:z-20"
+      onMouseEnter={() => prefetchOpportunity(opportunity.slug)}
+      onFocus={() => prefetchOpportunity(opportunity.slug)}
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="stamp">{opportunity.category.label}</p>
         <ShareButton
