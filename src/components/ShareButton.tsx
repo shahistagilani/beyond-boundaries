@@ -4,9 +4,11 @@ type Props = {
   title: string
   text?: string
   path: string
+  fullWidth?: boolean
+  tone?: 'sun' | 'ghost'
 }
 
-export function ShareButton({ title, text, path }: Props) {
+export function ShareButton({ title, text, path, fullWidth = false, tone = 'sun' }: Props) {
   const [copied, setCopied] = useState(false)
   const [open, setOpen] = useState(false)
   const url = typeof window === 'undefined' ? path : new URL(path, window.location.origin).toString()
@@ -36,8 +38,12 @@ export function ShareButton({ title, text, path }: Props) {
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`
 
   return (
-    <div className={`relative ${open ? 'z-30' : ''}`}>
-      <button type="button" className="btn-sun text-sm" onClick={nativeShare}>
+    <div className={`relative ${fullWidth ? 'w-full sm:w-auto' : ''} ${open ? 'z-30' : ''}`}>
+      <button
+        type="button"
+        className={`${tone === 'ghost' ? 'btn-ghost' : 'btn-sun'} text-sm ${fullWidth ? 'w-full sm:w-auto' : ''}`}
+        onClick={nativeShare}
+      >
         Share
       </button>
       {open ? (

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { prefetchOpportunity, type Opportunity } from '../lib/api'
 import { deadlineState, formatDeadline } from '../lib/format'
+import { markExploreVisit } from '../lib/exploreReturn'
 import { ShareButton } from './ShareButton'
 
 type Props = {
@@ -25,7 +26,12 @@ export function OpportunityCard({ opportunity }: Props) {
         />
       </div>
       <h2 className="mt-4 font-display text-2xl leading-tight font-extrabold tracking-tight">
-        <Link to={`/opportunities/${opportunity.slug}`} className="hover:underline">
+        <Link
+          to={`/opportunities/${opportunity.slug}`}
+          state={{ fromExplore: true }}
+          className="hover:underline"
+          onClick={() => markExploreVisit(opportunity.slug)}
+        >
           {opportunity.title}
         </Link>
       </h2>
@@ -54,7 +60,12 @@ export function OpportunityCard({ opportunity }: Props) {
         </div>
       </dl>
       <div className="mt-auto flex flex-wrap gap-3 pt-5">
-        <Link to={`/opportunities/${opportunity.slug}`} className="btn-ink text-sm">
+        <Link
+          to={`/opportunities/${opportunity.slug}`}
+          state={{ fromExplore: true }}
+          className="btn-ink text-sm"
+          onClick={() => markExploreVisit(opportunity.slug)}
+        >
           View details
         </Link>
         <a
