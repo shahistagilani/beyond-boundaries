@@ -94,6 +94,78 @@ footer :focus-visible {
   background: var(--color-sun);
 }
 
+.feature-row {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0.35rem 1.5rem 1rem 0.15rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.feature-row > * {
+  flex: 0 0 min(82vw, 20rem);
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .feature-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    padding-right: 0.15rem;
+  }
+
+  .feature-row > * {
+    flex: unset;
+  }
+}
+
+.chip-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0.35rem 1.5rem 0.85rem 0.15rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip-row > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
+.chip-fade {
+  position: relative;
+}
+
+.chip-fade::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0.6rem;
+  width: 2.5rem;
+  background: linear-gradient(to right, transparent, var(--color-paper));
+}
+
+.chip-fade-mint::after {
+  background: linear-gradient(to right, transparent, var(--color-mint));
+}
+
+@media (min-width: 768px) {
+  .chip-row {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-right: 0.15rem;
+  }
+
+  .chip-fade::after {
+    display: none;
+  }
+}
+
 .fact-chip {
   display: inline-flex;
   align-items: center;
