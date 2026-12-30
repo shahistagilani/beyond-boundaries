@@ -143,6 +143,65 @@ def test_agent_saves_messy_model_output(client, admin_headers, monkeypatch):
     assert public.status_code == 404
 
 
+def test_agent_prefers_the_official_page_over_notes(client, admin_headers, monkeypatch):
+    def fake_fetch(url):
+        return "Official page title: TEST-Page Scholarship. Deadline: 2027-01-15. Organiser: Page Trust."
+
+    def fake_extract(messages):
+        content = messages[-1]["content"]
+        text = content if isinstance(content, str) else content[0]["text"]
+        if "SECONDARY NOTES" in text:
+            return {
+                "slug": "test-notes-scholarship",
+                "title": "TEST-Notes Scholarship",
+                "category_code": "scholarship",
+                "official_url": "https://example.com/test-page-scholarship",
+                "summary": "Notes summary.",
+                "offered_by": "Notes Trust",
+                "application_deadline": "2027-06-01",
+                "country": "India",
+                "funding_notes": "Notes say a travel grant is included.",
+            }
+        return {
+            "slug": "test-page-scholarship",
+            "title": "TEST-Page Scholarship",
+            "category_code": "scholarship",
+            "official_url": "https://example.com/test-page-scholarship",
+            "summary": "Page summary.",
+            "offered_by": "Page Trust",
+            "application_deadline": "2027-01-15",
+            "country": "India",
+            "funding_notes": None,
+        }
+
+    monkeypatch.setattr(graph_module, "fetch_page_text", fake_fetch)
+    monkeypatch.setattr(graph_module, "complete_json", fake_extract)
+    response = client.post(
+        "/api/v1/admin/agent/chat",
+        headers=admin_headers,
+        json={
+            "url": "https://example.com/test-page-scholarship",
+            "message": "The title is TEST-Notes Scholarship and the deadline is 1 June 2027. A travel grant is included.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["draft"]["title"] == "TEST-Page Scholarship"
+    assert body["draft"]["offered_by"] == "Page Trust"
+    assert body["draft"]["application_deadline"] == "2027-01-15"
+    assert body["draft"]["funding_notes"] == "Notes say a travel grant is included."
+    assert "official page" in body["reply"].lower()
+    assert "title" in body["reply"]
+    assert "application_deadline" in body["reply"]
+
+    archived = client.patch(
+        f"/api/v1/admin/opportunities/{body['draft']['id']}",
+        headers=admin_headers,
+        json={"status_code": "archived"},
+    )
+    assert archived.status_code == 200
+
+
 def test_agent_asks_for_text_when_page_cannot_be_read(client, admin_headers, monkeypatch):
     from beyond_api.agent.fetch import PageFetchError
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { authClient, getAdminJwt } from '../auth'
 import { readAdminError } from '../lib/adminApi'
@@ -12,11 +12,6 @@ type Duplicate = {
   match_reasons?: string[]
 }
 
-type ChatMessage = {
-  role: 'admin' | 'agent'
-  text: string
-}
-
 type AgentResponse = {
   thread_id: string
   reply: string
@@ -27,17 +22,23 @@ type AgentResponse = {
   error?: string | null
 }
 
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024
+
 export function AdminAgent() {
   const [ready, setReady] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   const [threadId, setThreadId] = useState<string | null>(null)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [latestReply, setLatestReply] = useState('')
   const [text, setText] = useState('')
   const [url, setUrl] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState('')
   const [pending, setPending] = useState<AgentResponse | null>(null)
   const [busy, setBusy] = useState(false)
+  const [busyLabel, setBusyLabel] = useState('Drafty is working…')
   const [error, setError] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -46,6 +47,16 @@ export function AdminAgent() {
       .then((session) => setSignedIn(Boolean(session.data?.user)))
       .finally(() => setReady(true))
   }, [])
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl('')
+      return
+    }
+    const next = URL.createObjectURL(file)
+    setPreviewUrl(next)
+    return () => URL.revokeObjectURL(next)
+  }, [file])
 
   async function send(body: Record<string, unknown>, photo?: File | null) {
     const token = await getAdminJwt()
@@ -75,21 +86,38 @@ export function AdminAgent() {
       if (!response.ok) throw new Error(await readAdminError(response))
       const data = (await response.json()) as AgentResponse
       setThreadId(data.thread_id)
-      setMessages((current) => [...current, { role: 'agent', text: data.reply }])
-      setPending(data.waiting_for_confirmation ? data : null)
+      setLatestReply(data.reply)
+      setPending(data.waiting_for_confirmation ? data : data.duplicates.length > 0 ? data : null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The agent request failed.')
+      setError(err instanceof Error ? err.message : 'Drafty could not finish that request.')
     } finally {
       setBusy(false)
     }
+  }
+
+  function choosePhoto(next: File | null) {
+    if (!next) {
+      setFile(null)
+      return
+    }
+    if (!ALLOWED_PHOTO_TYPES.includes(next.type)) {
+      setError('Upload a JPEG, PNG, WebP, or GIF image.')
+      return
+    }
+    if (next.size > MAX_PHOTO_BYTES) {
+      setError('Images must be 4 MB or smaller.')
+      return
+    }
+    setError('')
+    setFile(next)
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     const message = text.trim()
     if (!message && !url.trim() && !file) return
-    setMessages((current) => [...current, { role: 'admin', text: message || url || file?.name || 'Photo' }])
     const photo = file
+    setBusyLabel(url.trim() ? 'Drafty is reading the page…' : photo ? 'Drafty is reading the poster…' : 'Drafty is reading your notes…')
     setText('')
     setUrl('')
     setFile(null)
@@ -98,49 +126,44 @@ export function AdminAgent() {
 
   async function decide(action: 'save_draft' | 'edit') {
     const draftId = pending?.draft?.id
-    setMessages((current) => [...current, { role: 'admin', text: action === 'edit' ? 'Edit draft' : 'Save draft' }])
+    setBusyLabel(action === 'edit' ? 'Drafty is opening the draft…' : 'Drafty is saving the draft…')
     await send({ action: 'save_draft', message: 'save draft' })
     if (action === 'edit' && draftId) navigate(`/admin/opportunities/${draftId}?tab=draft`)
   }
 
-  if (!ready) return <p className="px-4 py-12 font-semibold">Loading…</p>
+  if (!ready) return <p className="px-4 py-12 font-semibold">Loading Drafty…</p>
   if (!signedIn) return <Navigate to="/admin" replace />
+
+  const duplicates = pending?.duplicates ?? []
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <p className="stamp">Admin agent</p>
-      <h1 className="mt-3 font-display text-4xl font-extrabold">Draft from a link or poster</h1>
+      <p className="stamp">Drafty</p>
+      <h1 className="mt-3 font-display text-4xl font-extrabold">Hey, I'm Drafty, your agent.</h1>
       <p className="mt-2 font-semibold text-muted">
-        Paste a link or notes, or upload a poster. The agent saves a draft and waits for you to confirm.
+        I can help you draft opportunity submissions. Give me a link, a poster image or some notes, and I'll do the rest.
       </p>
       <p className="mt-2">
         <Link className="font-extrabold underline" to="/admin">
-          Back to the catalogue desk
+          Back to Review Queue
         </Link>
       </p>
 
-      <div className="sticker mt-6 grid gap-3 p-4">
-        {messages.length === 0 ? <p className="font-semibold text-muted">No messages yet.</p> : null}
-        {messages.map((message, index) => (
-          <p key={index} className={message.role === 'admin' ? 'font-extrabold' : 'font-semibold'}>
-            <span className="stamp mr-2">{message.role === 'admin' ? 'You' : 'Agent'}</span>
-            {message.text}
-          </p>
-        ))}
-      </div>
-
-      {pending && !pending.draft && pending.duplicates.length > 0 ? (
-        <div className="sticker mt-4 p-4">
-          <p className="font-extrabold">This entry already exists. Nothing new was saved.</p>
-          <ul className="mt-2 grid gap-2">
-            {pending.duplicates.map((item) => (
-              <li key={item.id}>
-                <Link className="font-extrabold underline" to={`/admin/opportunities/${item.id}`}>
-                  Update {item.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
+      {latestReply ? (
+        <div className="sticker mt-6 p-4" role="status">
+          <p className="stamp">Drafty</p>
+          <p className="mt-2 font-semibold">{latestReply}</p>
+          {duplicates.length > 0 ? (
+            <ul className="mt-2 grid gap-2">
+              {duplicates.map((item) => (
+                <li key={item.id}>
+                  <Link className="font-extrabold underline" to={`/admin/opportunities/${item.id}`}>
+                    Open existing entry: {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : null}
 
@@ -156,31 +179,80 @@ export function AdminAgent() {
       ) : null}
 
       <form onSubmit={onSubmit} className="sticker mt-4 grid gap-3 p-4">
-        <label className="grid gap-1 text-sm font-extrabold">
-          Message
+        <label className="grid gap-1 text-base font-extrabold" htmlFor="drafty-link">
+          Official link (best source)
+          <span className="text-sm font-semibold text-muted">Paste the official page. Drafty reads it first.</span>
+          <input
+            id="drafty-link"
+            className="field min-h-14 text-base"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://"
+            inputMode="url"
+          />
+        </label>
+        <label className="grid gap-1 text-sm font-extrabold" htmlFor="drafty-notes">
+          Notes (optional)
+          <span className="font-semibold text-muted">Add anything the page doesn't say, or paste text if there's no link.</span>
           <textarea
+            id="drafty-notes"
             className="field"
             rows={3}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Paste notes, or say search, archive, or update a field"
+            placeholder="Optional extra context"
           />
         </label>
-        <label className="grid gap-1 text-sm font-extrabold">
-          Link
-          <input className="field" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" />
-        </label>
-        <label className="grid gap-1 text-sm font-extrabold">
-          Poster photo
+        <div>
           <input
+            ref={fileInput}
+            id="drafty-photo"
+            className="sr-only"
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            accept="image/jpeg,image/png,image/webp,image/gif,image/*"
+            onChange={(event) => {
+              choosePhoto(event.target.files?.[0] ?? null)
+              event.target.value = ''
+            }}
           />
-        </label>
-        {error ? <p className="font-semibold text-accent-dark">{error}</p> : null}
+          <button
+            className="btn-ghost min-h-12 px-4"
+            type="button"
+            onClick={() => fileInput.current?.click()}
+          >
+            <span aria-hidden="true" className="mr-2">
+              ▣
+            </span>
+            Upload poster photo
+          </button>
+          <p className="mt-2 text-sm font-semibold text-muted">Or upload a poster if you do not have a link.</p>
+          {file && previewUrl ? (
+            <div className="mt-3 flex items-center gap-3">
+              <img src={previewUrl} alt="" className="h-14 w-14 rounded-xl border-[3px] border-ink object-cover" />
+              <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{file.name}</p>
+              <button
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-ink bg-card font-extrabold"
+                type="button"
+                aria-label={`Remove ${file.name}`}
+                onClick={() => setFile(null)}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {error ? (
+          <p className="font-semibold text-accent-dark" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {busy ? (
+          <p className="font-semibold" role="status">
+            {busyLabel}
+          </p>
+        ) : null}
         <button className="btn-ink" type="submit" disabled={busy}>
-          {busy ? 'Working…' : 'Send'}
+          {busy ? busyLabel : 'Ask Drafty'}
         </button>
       </form>
     </div>
