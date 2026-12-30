@@ -2,16 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { authClient, getAdminJwt } from '../auth'
 import { readAdminError } from '../lib/adminApi'
-
-type Draft = {
-  id: string
-  slug: string
-  title: string
-  summary: string | null
-  official_url: string
-  status: { code: string; label: string }
-  category: { label: string }
-}
+import { DraftPreview } from '../components/DraftPreview'
+import type { Opportunity } from '../lib/api'
 
 type Duplicate = {
   id: string
@@ -28,8 +20,9 @@ type ChatMessage = {
 type AgentResponse = {
   thread_id: string
   reply: string
-  draft: Draft | null
+  draft: Opportunity | null
   duplicates: Duplicate[]
+  dropped_fields?: string[]
   waiting_for_confirmation: boolean
   error?: string | null
 }
@@ -46,7 +39,6 @@ export function AdminAgent() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
-  const [editSummary, setEditSummary] = useState('')
 
   useEffect(() => {
     authClient
@@ -85,7 +77,6 @@ export function AdminAgent() {
       setThreadId(data.thread_id)
       setMessages((current) => [...current, { role: 'agent', text: data.reply }])
       setPending(data.waiting_for_confirmation ? data : null)
-      setEditSummary(data.draft?.summary ?? '')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent request failed.')
     } finally {
@@ -106,10 +97,9 @@ export function AdminAgent() {
   }
 
   async function decide(action: 'save_draft' | 'edit') {
-    const edits = pending?.draft && editSummary !== (pending.draft.summary ?? '') ? { summary: editSummary } : undefined
     const draftId = pending?.draft?.id
-    setMessages((current) => [...current, { role: 'admin', text: action === 'edit' ? 'Edit' : 'Save draft' }])
-    await send({ action: 'save_draft', message: 'save draft', edits })
+    setMessages((current) => [...current, { role: 'admin', text: action === 'edit' ? 'Edit draft' : 'Save draft' }])
+    await send({ action: 'save_draft', message: 'save draft' })
     if (action === 'edit' && draftId) navigate(`/admin/opportunities/${draftId}`)
   }
 
@@ -117,7 +107,7 @@ export function AdminAgent() {
   if (!signedIn) return <Navigate to="/admin" replace />
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <p className="stamp">Admin agent</p>
       <h1 className="mt-3 font-display text-4xl font-extrabold">Draft from a link or poster</h1>
       <p className="mt-2 font-semibold text-muted">
@@ -140,43 +130,14 @@ export function AdminAgent() {
       </div>
 
       {pending?.draft ? (
-        <div className="sticker mt-4 grid gap-3 p-4">
-          <p className="stamp">Confirm draft</p>
-          <h2 className="font-display text-2xl font-extrabold">{pending.draft.title}</h2>
-          <p className="text-sm font-bold text-muted">
-            {pending.draft.slug} · {pending.draft.category.label} · {pending.draft.status.label}
-          </p>
-          <a className="font-extrabold underline" href={pending.draft.official_url}>
-            {pending.draft.official_url}
-          </a>
-          <label className="grid gap-1 text-sm font-extrabold">
-            Summary
-            <textarea className="field" rows={3} value={editSummary} onChange={(event) => setEditSummary(event.target.value)} />
-          </label>
-          {pending.duplicates.length > 0 ? (
-            <div>
-              <p className="font-extrabold">Possible duplicates</p>
-              <ul className="mt-2 grid gap-1">
-                {pending.duplicates.map((item) => (
-                  <li key={item.id} className="font-semibold">
-                    {item.title} ({item.slug})
-                    {item.match_reasons?.length ? ` · ${item.match_reasons.join(', ')}` : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="font-semibold text-muted">No duplicates found.</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-ink" type="button" disabled={busy} onClick={() => decide('save_draft')}>
-              Save draft
-            </button>
-            <button className="btn-sun" type="button" disabled={busy} onClick={() => decide('edit')}>
-              Edit
-            </button>
-          </div>
-        </div>
+        <DraftPreview
+          draft={pending.draft}
+          duplicates={pending.duplicates}
+          droppedFields={pending.dropped_fields ?? []}
+          busy={busy}
+          onSave={() => decide('save_draft')}
+          onEdit={() => decide('edit')}
+        />
       ) : null}
 
       <form onSubmit={onSubmit} className="sticker mt-4 grid gap-3 p-4">
