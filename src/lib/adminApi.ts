@@ -24,11 +24,17 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function readAdminError(response: Response) {
   const text = await response.text()
   try {
-    const body = JSON.parse(text) as { detail?: string }
+    const body = JSON.parse(text) as { detail?: unknown }
     if (response.status === 403) {
-      return body.detail || 'This account is signed in, but it is not an admin.'
+      return typeof body.detail === 'string' ? body.detail : 'This account is signed in, but it is not an admin.'
     }
-    return body.detail || text || `Request failed: ${response.status}`
+    if (typeof body.detail === 'string') return body.detail
+    if (Array.isArray(body.detail)) {
+      return body.detail
+        .map((item) => (typeof item === 'object' && item && 'msg' in item ? String(item.msg) : String(item)))
+        .join(' ')
+    }
+    return text || `Request failed: ${response.status}`
   } catch {
     return text || `Request failed: ${response.status}`
   }
@@ -38,7 +44,7 @@ export function fetchAdminOpportunities(status?: string) {
   const params = new URLSearchParams({
     page_size: '200',
     include_expired: 'true',
-    sort: 'created',
+    sort: status === 'published' ? 'updated' : 'created',
   })
   if (status) params.set('status', status)
   return adminFetch<OpportunityList>(`/admin/opportunities?${params.toString()}`)
