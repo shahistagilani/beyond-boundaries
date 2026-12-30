@@ -5,12 +5,12 @@
   --font-display: "Baloo 2", ui-rounded, "Trebuchet MS", sans-serif;
   --color-paper: #fff6e8;
   --color-paper-2: #ffe7c2;
-  --color-ink: #1a1430;
-  --color-muted: #433a58;
-  --color-line: #1a1430;
+  --color-ink: #163583;
+  --color-muted: #3d4a73;
+  --color-line: #163583;
   --color-card: #fffdf8;
-  --color-accent: #e24b2a;
-  --color-accent-dark: #b83318;
+  --color-accent: #f48f20;
+  --color-accent-dark: #8a3d00;
   --color-leaf: #0f6b52;
   --color-leaf-soft: #d8f6ea;
   --color-sun: #ffe566;
@@ -38,7 +38,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #1f4fd6;
+  outline: 3px solid #163583;
   outline-offset: 3px;
 }
 
@@ -107,6 +107,20 @@ body {
 .btn-ink {
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+.btn-accent {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+  padding: 0.45rem 1.1rem;
+  font-weight: 800;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  box-shadow: 4px 4px 0 var(--color-ink);
 }
 
 .btn-sun {
@@ -181,9 +195,81 @@ body {
 
   .btn-ink:hover,
   .btn-sun:hover,
-  .btn-ghost:hover {
+  .btn-ghost:hover,
+  .btn-accent:hover {
     transform: translate(-1px, -1px);
     box-shadow: 5px 5px 0 var(--color-ink);
+  }
+}
+
+.logo-hero-pencil {
+  transform-origin: 70% 20%;
+  animation: pencil-fly 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.logo-hero-path {
+  stroke-dasharray: 0.01 22;
+  animation: path-flow 1.25s linear infinite;
+}
+
+.logo-hero-path-slow {
+  animation-duration: 1.7s;
+}
+
+.logo-hero-city {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: city-pulse 2.8s ease-in-out infinite;
+}
+
+.logo-hero-city:nth-of-type(2) {
+  animation-delay: 0.4s;
+}
+
+.logo-hero-city:nth-of-type(3) {
+  animation-delay: 0.8s;
+}
+
+.logo-hero-shimmer {
+  animation: globe-shimmer 9s ease-in-out infinite;
+}
+
+@keyframes pencil-fly {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(4px, -10px, 0) rotate(-1.6deg);
+  }
+}
+
+@keyframes path-flow {
+  to {
+    stroke-dashoffset: -22.01;
+  }
+}
+
+@keyframes city-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes globe-shimmer {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.2;
   }
 }
 
@@ -200,7 +286,11 @@ body {
   }
 
   .floaty,
-  .plane-flight {
+  .plane-flight,
+  .logo-hero-pencil,
+  .logo-hero-path,
+  .logo-hero-city,
+  .logo-hero-shimmer {
     animation: none;
   }
 
@@ -210,7 +300,8 @@ body {
   .sticker-hover:focus-within,
   .btn-ink:hover,
   .btn-sun:hover,
-  .btn-ghost:hover {
+  .btn-ghost:hover,
+  .btn-accent:hover {
     transform: none;
   }
 }

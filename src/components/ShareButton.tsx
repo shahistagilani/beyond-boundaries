@@ -41,7 +41,7 @@ export function ShareButton({ title, text, path }: Props) {
         Share
       </button>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 grid min-w-44 gap-2 rounded-2xl border-[3px] border-ink bg-card p-3 shadow-[4px_4px_0_#1a1430]">
+        <div className="absolute right-0 z-30 mt-2 grid min-w-44 gap-2 rounded-2xl border-[3px] border-ink bg-card p-3 shadow-[4px_4px_0_#163583]">
           <a className="btn-ghost text-sm" href={whatsapp} target="_blank" rel="noopener noreferrer">
             WhatsApp
           </a>
