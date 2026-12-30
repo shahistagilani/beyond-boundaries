@@ -203,21 +203,21 @@ function DetailField({ label, value }: { label: string; value: string | null | u
 
 function keyFacts(opportunity: Opportunity) {
   const facts: string[] = []
-  if (opportunity.is_rolling) facts.push('Rolling')
-  else if (opportunity.application_deadline) facts.push(`Deadline ${formatDeadline(opportunity)}`)
-  else facts.push('Check official site')
+  if (opportunity.is_rolling) facts.push('Deadline: Rolling')
+  else if (opportunity.application_deadline) facts.push(`Deadline: ${formatDeadline(opportunity)}`)
+  else facts.push('Deadline: Check official site')
 
   const fundingType = opportunity.funding_type?.label
   const fundingAmount = opportunity.funding_amount?.trim()
-  if (fundingType && fundingAmount && fundingAmount.length <= 42) facts.push(`${fundingType} · ${fundingAmount}`)
-  else if (fundingType) facts.push(fundingType)
-  else if (fundingAmount && fundingAmount.length <= 42) facts.push(fundingAmount)
+  if (fundingType && fundingAmount && fundingAmount.length <= 42) facts.push(`Funding: ${fundingType}, ${fundingAmount}`)
+  else if (fundingType) facts.push(`Funding: ${fundingType}`)
+  else if (fundingAmount && fundingAmount.length <= 42) facts.push(`Funding: ${fundingAmount}`)
 
-  const place = [opportunity.location_mode?.label, opportunity.city, opportunity.country].filter(Boolean).join(' · ')
-  if (place) facts.push(place)
+  const place = [opportunity.location_mode?.label, opportunity.city, opportunity.country].filter(Boolean).join(', ')
+  if (place) facts.push(`Where: ${place}`)
 
   const eligibility = ageOrClass(opportunity)
-  if (eligibility) facts.push(eligibility)
+  if (eligibility) facts.push(`Eligibility: ${eligibility}`)
   return facts
 }
 
