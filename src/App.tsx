@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { About } from './pages/About'
 import { Detail } from './pages/Detail'
 import { Explore } from './pages/Explore'
+import { Guide } from './pages/Guide'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { Submit } from './pages/Submit'
@@ -21,6 +22,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/explore" element={<Explore />} />
+          <Route path="/guide" element={<Guide />} />
           <Route path="/opportunities/:id" element={<Detail />} />
           <Route path="/about" element={<About />} />
           <Route path="/submit" element={<Submit />} />
