@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { GuidePanel } from '../components/GuidePanel'
 import { PageMeta } from '../components/PageMeta'
 import { OpportunityCard } from '../components/OpportunityCard'
 import {
@@ -15,7 +16,6 @@ import {
 
 const PAGE_SIZE = 24
 const CHIP_TONES = ['bg-sun', 'bg-coral', 'bg-lilac', 'bg-mint', 'bg-paper-2']
-const GUIDE_PROMPTS = ['Fully funded exchanges for Class 11', 'Online internships', 'Scholarships closing soon']
 
 const WHO_LABELS: Record<string, string> = {
   class_8_10: 'Class 8–10',
@@ -50,7 +50,6 @@ function ExploreLanding() {
   const [counts, setCounts] = useState<BrowseCounts | null>(null)
   const [countsError, setCountsError] = useState('')
   const [closingSoon, setClosingSoon] = useState<Opportunity[]>([])
-  const [guideNote, setGuideNote] = useState('')
 
   useEffect(() => {
     fetchBrowseCounts()
@@ -66,11 +65,6 @@ function ExploreLanding() {
       .then((body) => setClosingSoon(body.items.slice(0, 6)))
       .catch(() => setClosingSoon([]))
   }, [])
-
-  function onGuideSubmit(event: FormEvent) {
-    event.preventDefault()
-    setGuideNote('The guide is coming soon.')
-  }
 
   return (
     <>
@@ -123,45 +117,9 @@ function ExploreLanding() {
         <BrowseSection title="By who it’s for" param="who" items={counts?.who} loading={!counts && !countsError} />
         <BrowseSection title="By deadline" param="deadline_window" items={counts?.deadline} loading={!counts && !countsError} />
 
-        <section className="sticker mt-10 bg-card p-5 sm:p-6" aria-labelledby="guide-heading">
-          <p className="stamp">Guide</p>
-          <h2 id="guide-heading" className="mt-3 font-display text-3xl font-extrabold">
-            Talk to the guide
-          </h2>
-          <p className="mt-4 max-w-xl rounded-[1.2rem] border-[3px] border-ink bg-mint px-4 py-3 font-semibold">
-            Hi. Tell me the class, the kind of chance, or a country. I will help you narrow the list. Nothing you type is saved.
-          </p>
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example questions">
-            {GUIDE_PROMPTS.map((prompt) => (
-              <li key={prompt}>
-                <button
-                  type="button"
-                  className="min-h-11 rounded-full border-[3px] border-ink bg-sun px-4 py-2 text-sm font-extrabold"
-                  onClick={() => setGuideNote('The guide is coming soon.')}
-                >
-                  {prompt}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={onGuideSubmit}>
-            <label className="sr-only" htmlFor="guide-input">
-              Ask the guide
-            </label>
-            <input
-              id="guide-input"
-              className="field min-h-12 flex-1 rounded-full px-5"
-              placeholder="Ask about a scholarship, exchange, or internship"
-              disabled
-            />
-            <button type="submit" className="btn-ink min-h-12 px-5" disabled>
-              Send
-            </button>
-          </form>
-          <p className="mt-3 font-semibold" role="status">
-            {guideNote || 'The guide is coming soon.'}
-          </p>
-        </section>
+        <div className="mt-10">
+          <GuidePanel />
+        </div>
       </div>
     </>
   )

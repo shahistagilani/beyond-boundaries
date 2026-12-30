@@ -25,11 +25,37 @@ test('detail page has back navigation and no placeholder art', async ({ page }) 
   await expect(page.locator('img[alt*="illustration"]')).toHaveCount(0)
 })
 
-test('about and submit pages load', async ({ page }) => {
+test('about, submit, and guide pages load', async ({ page }) => {
   await page.goto('/about')
   await expect(page.getByRole('heading', { name: 'A shorter path to the official page' })).toBeVisible()
   await page.goto('/submit')
   await expect(page.getByRole('heading', { name: 'Know a chance we missed?' })).toBeVisible()
+  await page.goto('/guide')
+  await expect(page.getByRole('heading', { name: 'Talk to the guide', level: 1 })).toBeVisible()
+  await expect(page.getByText('The guide is coming soon.')).toBeVisible()
+  await expect(page.getByLabel('Ask the guide')).toBeDisabled()
+})
+
+test('header nav is About, Explore, and Talk to the guide', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const headerNav = page.getByRole('navigation', { name: 'Primary' })
+  await expect(headerNav.getByRole('link', { name: 'About' })).toBeVisible()
+  await expect(headerNav.getByRole('link', { name: 'Explore' })).toBeVisible()
+  await expect(headerNav.getByRole('link', { name: 'Talk to the guide' })).toBeVisible()
+  await expect(headerNav.getByRole('link', { name: 'Submit' })).toHaveCount(0)
+  await headerNav.getByRole('link', { name: 'Talk to the guide' }).click()
+  await expect(page).toHaveURL(/\/guide$/)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const header = page.locator('header')
+  const overflow = await header.evaluate((node) => node.scrollWidth - node.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Talk to the guide' })).toBeVisible()
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Submit an opportunity' })).toBeVisible()
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Talk to the guide' })).toBeVisible()
 })
 
 test('admin sign-in is shown when signed out', async ({ page }) => {

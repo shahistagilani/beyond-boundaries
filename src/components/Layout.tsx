@@ -3,9 +3,9 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { LogoMark } from './Art'
 
 const links = [
-  { to: '/explore', label: 'Explore' },
   { to: '/about', label: 'About' },
-  { to: '/submit', label: 'Submit' },
+  { to: '/explore', label: 'Explore' },
+  { to: '/guide', label: 'Talk to the guide' },
 ]
 
 export function Layout() {
@@ -99,6 +99,7 @@ export function Layout() {
             <NavLink to="/explore">Explore</NavLink>
             <NavLink to="/about">About</NavLink>
             <NavLink to="/submit">Submit an opportunity</NavLink>
+            <NavLink to="/guide">Talk to the guide</NavLink>
           </div>
         </div>
       </footer>
