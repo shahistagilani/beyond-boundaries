@@ -86,6 +86,15 @@ def prepared_database() -> Generator[None, None, None]:
     reset_engine()
 
 
+@pytest.fixture(autouse=True)
+def _reset_limits() -> Generator[None, None, None]:
+    from beyond_api.rate_limit import reset_rate_limits
+
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
+
+
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:

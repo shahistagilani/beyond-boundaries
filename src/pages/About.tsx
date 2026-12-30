@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GlobeArt, StampArt } from '../components/Art'
+import { PageMeta } from '../components/PageMeta'
 import { fetchOpportunities } from '../lib/api'
 
 export function About() {
@@ -14,6 +15,11 @@ export function About() {
 
   return (
     <>
+      <PageMeta
+        title="About"
+        description="Beyond Boundaries is a guide to official learning opportunities for students in India."
+        path="/about"
+      />
       <section className="border-b-[3px] border-ink bg-coral">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-10 sm:px-6">
           <div>
@@ -34,7 +40,9 @@ export function About() {
             Every listing points to the organiser’s own page. Beyond Boundaries does not run applications, charge students, or promise that a programme is open. If a deadline or amount was not confirmed from an official source, the listing says “Check official site”.
           </p>
           <p>
-            The catalogue currently holds {count ?? 'the open'} opportunities that are still open. Closed dates drop off the public list automatically.
+            {count === null
+              ? 'The catalogue lists opportunities that are still open. Closed dates drop off the public list automatically.'
+              : `The catalogue currently holds ${count} opportunities that are still open. Closed dates drop off the public list automatically.`}
           </p>
           <p>There are no student accounts, bookmarks, or saved lists. Nothing about a visitor is stored.</p>
           <div className="flex items-center gap-4">

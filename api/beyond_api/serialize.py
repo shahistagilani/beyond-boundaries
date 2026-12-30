@@ -6,8 +6,8 @@ from beyond_api.models import Opportunity
 from beyond_api.schemas import OpportunityOut
 
 
-def serialize_opportunity(row: Opportunity) -> OpportunityOut:
-    return OpportunityOut(
+def serialize_opportunity(row: Opportunity, *, public: bool = False) -> OpportunityOut:
+    payload = OpportunityOut(
         id=row.id,
         slug=row.slug,
         title=row.title,
@@ -52,3 +52,6 @@ def serialize_opportunity(row: Opportunity) -> OpportunityOut:
         last_verified_at=row.last_verified_at,
         deleted_at=row.deleted_at,
     )
+    if public:
+        return payload.model_copy(update={"created_by": "", "updated_by": None, "deleted_at": None})
+    return payload

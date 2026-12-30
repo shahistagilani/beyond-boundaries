@@ -81,7 +81,7 @@ def get_opportunity(slug: str) -> dict[str, Any]:
         )
         if row is None or not compute_is_open(row):
             return {"error": "Opportunity not found."}
-        return serialize_opportunity(row).model_dump(mode="json")
+        return serialize_opportunity(row, public=True).model_dump(mode="json")
     finally:
         session.close()
 

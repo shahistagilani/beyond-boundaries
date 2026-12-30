@@ -6,12 +6,15 @@ import time
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from sqlalchemy import text
 
-from beyond_api.db import get_engine
+from beyond_api.db import get_engine, get_session_factory
 from beyond_api.mcp_asgi import EnsureMcpSlash
 from beyond_api.mcp_server import mcp
 from beyond_api.oidc import reset_request_oidc_token, set_request_oidc_token
+from beyond_api.queries import list_opportunities, public_filters
+from beyond_api.rate_limit import enforce_rate_limit
 from beyond_api.routers import admin, lookups, opportunities
 from beyond_api.schemas import HealthResponse
 from beyond_api.timing import server_timing_header, start_request_timing, timed
@@ -41,9 +44,9 @@ fastapi_app = FastAPI(
 
 fastapi_app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app|http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
     expose_headers=["Server-Timing"],
 )
 
@@ -63,6 +66,13 @@ async def add_timing_and_cache(request: Request, call_next):
     start_request_timing()
     started = time.perf_counter()
     path = request.url.path
+    try:
+        enforce_rate_limit(request)
+    except Exception as exc:
+        status_code = getattr(exc, "status_code", None)
+        if status_code == 429:
+            return JSONResponse(status_code=429, content={"detail": "Too many requests. Wait a minute and try again."})
+        raise
     if path.startswith("/api/v1/admin/agent") and not getattr(fastapi_app.state, "agent_loaded", False):
         from beyond_api.agent.router import router as agent_router
 
@@ -84,6 +94,14 @@ async def add_timing_and_cache(request: Request, call_next):
         response.headers["Cache-Control"] = cache
         response.headers["CDN-Cache-Control"] = cache
         response.headers["Vercel-CDN-Cache-Control"] = cache
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if not path.startswith("/api/docs") and not path.startswith("/api/redoc"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        )
     return response
 
 
@@ -117,6 +135,57 @@ def health() -> HealthResponse:
     except Exception:
         database_ok = False
     return HealthResponse(ok=True, database=database_ok)
+
+
+SITE_ORIGIN = "https://beyond-boundaries-chi.vercel.app"
+
+
+@fastapi_app.get("/robots.txt", include_in_schema=False)
+@fastapi_app.get("/api/robots.txt", include_in_schema=False)
+def robots_txt() -> PlainTextResponse:
+    body = "\n".join(
+        [
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /admin",
+            f"Sitemap: {SITE_ORIGIN}/sitemap.xml",
+            "",
+        ]
+    )
+    return PlainTextResponse(body, media_type="text/plain")
+
+
+@fastapi_app.get("/sitemap.xml", include_in_schema=False)
+@fastapi_app.get("/api/sitemap.xml", include_in_schema=False)
+def sitemap_xml() -> Response:
+    session = get_session_factory()()
+    try:
+        urls = ["/", "/explore", "/about", "/submit"]
+        page = 1
+        while True:
+            rows, total = list_opportunities(
+                session,
+                public_filters(),
+                page=page,
+                page_size=100,
+                sort="title",
+            )
+            urls.extend(f"/opportunities/{row.slug}" for row in rows)
+            if page * 100 >= total or not rows:
+                break
+            page += 1
+    finally:
+        session.close()
+    items = "\n".join(
+        f"  <url><loc>{SITE_ORIGIN}{path}</loc></url>" for path in urls
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{items}\n"
+        "</urlset>\n"
+    )
+    return Response(content=xml, media_type="application/xml")
 
 
 app = EnsureMcpSlash(fastapi_app)

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { PageMeta } from '../components/PageMeta'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { fetchLookups, fetchOpportunities, searchOpportunities, type Lookups, type Opportunity } from '../lib/api'
 
@@ -61,6 +62,11 @@ export function Explore() {
 
   return (
     <>
+      <PageMeta
+        title="Explore opportunities"
+        description="Search and filter scholarships, exchanges, internships and more for students in India."
+        path="/explore"
+      />
       <section className="border-b-[3px] border-ink bg-lilac">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="stamp">Explore</p>
@@ -150,7 +156,12 @@ export function Explore() {
         </form>
 
         <p className="mt-6 text-sm font-extrabold" aria-live="polite">
-          {loading ? 'Looking through the catalogue…' : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
+          {loading
+            ? 'Looking through the catalogue…'
+            : results.length < headingCount
+              ? `Showing ${results.length} of ${headingCount} opportunities`
+              : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
+          {!loading && q.trim() ? ' · Search ranks by match, so sort is not applied.' : ''}
         </p>
 
         {error ? (

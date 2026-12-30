@@ -42,6 +42,10 @@ body {
   outline-offset: 3px;
 }
 
+footer :focus-visible {
+  outline-color: #ffe566;
+}
+
 .skip-link {
   position: absolute;
   left: 1rem;

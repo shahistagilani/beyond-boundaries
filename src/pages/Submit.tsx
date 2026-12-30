@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { BooksArt } from '../components/Art'
+import { PageMeta } from '../components/PageMeta'
 
 export function Submit() {
   const [copied, setCopied] = useState(false)
@@ -22,12 +23,21 @@ export function Submit() {
 
   async function copyDraft() {
     if (!draft) return
-    await navigator.clipboard.writeText(draft)
-    setCopied(true)
+    try {
+      await navigator.clipboard.writeText(draft)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
   }
 
   return (
     <>
+      <PageMeta
+        title="Submit an opportunity"
+        description="Prepare a note about a learning opportunity. Nothing from this form is stored."
+        path="/submit"
+      />
       <section className="border-b-[3px] border-ink bg-sun">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-10 sm:px-6">
           <div>

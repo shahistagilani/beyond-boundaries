@@ -227,4 +227,4 @@ def public_search(session: Session, query: str, **filters):
 
 
 def serialize_rows(rows: list[Opportunity]) -> list[dict]:
-    return [serialize_opportunity(row).model_dump(mode="json") for row in rows]
+    return [serialize_opportunity(row, public=True).model_dump(mode="json") for row in rows]

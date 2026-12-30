@@ -795,6 +795,12 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_search_vector ON public.opportunitie
 CREATE INDEX IF NOT EXISTS ix_opportunities_status_id ON public.opportunities USING btree (status_id);
 
 --
+-- Name: ix_opportunities_public_deadline; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX IF NOT EXISTS ix_opportunities_public_deadline ON public.opportunities USING btree (status_id, application_deadline) WHERE (deleted_at IS NULL);
+
+--
 -- Name: opportunities opportunities_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
