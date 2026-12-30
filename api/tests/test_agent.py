@@ -126,6 +126,19 @@ def test_agent_saves_messy_model_output(client, admin_headers, monkeypatch):
     assert body["draft"]["women_only"] is False
     assert body["draft"]["tags"] == "cyberattack, notice, DAAD"
     assert "tags" in body["dropped_fields"]
+    for field in (
+        "description",
+        "offered_by",
+        "eligibility_notes",
+        "location_mode",
+        "funding_type",
+        "application_deadline",
+        "timeline_notes",
+        "application_url",
+        "image_url",
+        "image_alt",
+    ):
+        assert field in body["draft"]
     public = client.get("/api/v1/opportunities/messy-agent-draft")
     assert public.status_code == 404
 

@@ -383,6 +383,7 @@ def public_result(state: dict[str, Any], interrupt_payload: dict[str, Any] | Non
         "confirmation": confirmation,
         "error": state.get("error"),
         "dropped_fields": state.get("dropped_fields") or [],
+        "extracted": state.get("extracted"),
     }
 
 
