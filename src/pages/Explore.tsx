@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageMeta } from '../components/PageMeta'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { fetchLookups, fetchOpportunities, searchOpportunities, type Lookups, type Opportunity } from '../lib/api'
 
 export function Explore() {
-  const [params, setParams] = useSearchParams()
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [params] = useSearchParams()
   const [lookups, setLookups] = useState<Lookups | null>(null)
   const [results, setResults] = useState<Opportunity[]>([])
   const [total, setTotal] = useState(0)
@@ -19,13 +18,6 @@ export function Explore() {
   const fundingType = params.get('funding_type') ?? ''
   const womenOnly = params.get('women_only') ?? ''
   const sort = params.get('sort') ?? 'deadline'
-
-  function update(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (!value) next.delete(key)
-    else next.set(key, value)
-    setParams(next, { replace: true })
-  }
 
   useEffect(() => {
     fetchLookups()
@@ -59,6 +51,18 @@ export function Explore() {
   }, [q, category, locationMode, fundingType, womenOnly, sort])
 
   const headingCount = useMemo(() => total, [total])
+  const contextLine = loading
+    ? 'Looking through the catalogue…'
+    : viewContext({
+        q,
+        category,
+        locationMode,
+        fundingType,
+        womenOnly,
+        lookups,
+        count: headingCount,
+        shown: results.length,
+      })
 
   return (
     <>
@@ -74,93 +78,18 @@ export function Explore() {
           <p className="mt-4 max-w-2xl font-semibold">
             Describe what you are looking for, or use a few simple filters. If a date or amount was not confirmed, the card says so.
           </p>
+          <Link
+            to={q.trim() ? `/?q=${encodeURIComponent(q.trim())}#search` : '/#search'}
+            className="btn-ink mt-6 min-h-12 w-full px-5 sm:w-auto"
+          >
+            Back to search
+          </Link>
         </div>
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <form className="sticker grid gap-3 p-4 sm:p-5" role="search" onSubmit={(event) => event.preventDefault()}>
-          <label className="grid gap-2 text-sm font-extrabold" htmlFor="explore-search">
-            Describe what you&apos;re looking for
-            <input
-              id="explore-search"
-              value={q}
-              onChange={(event) => update('q', event.target.value)}
-              placeholder="A fully funded exchange, a Class 11 scholarship, Model UN in India…"
-              className="field min-h-14 rounded-full px-5 text-base"
-            />
-          </label>
-          <button
-            type="button"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full border-[3px] border-ink bg-sun px-4 text-sm font-extrabold shadow-[4px_4px_0_#163583] md:hidden"
-            aria-expanded={filtersOpen}
-            aria-controls="explore-filters"
-            onClick={() => setFiltersOpen((value) => !value)}
-          >
-            {filtersOpen ? 'Hide filters' : 'Show filters'}
-          </button>
-          <div
-            id="explore-filters"
-            className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${filtersOpen ? '' : 'hidden md:grid'}`}
-          >
-            <FilterSelect
-              id="filter-category"
-              label="Category"
-              value={category}
-              onChange={(value) => update('category', value)}
-              options={[
-                { value: '', label: 'All categories' },
-                ...(lookups?.categories.map((item) => ({ value: item.code, label: item.label })) ?? []),
-              ]}
-            />
-            <FilterSelect
-              id="filter-location"
-              label="Location"
-              value={locationMode}
-              onChange={(value) => update('location_mode', value)}
-              options={[
-                { value: '', label: 'Any location' },
-                ...(lookups?.location_modes.map((item) => ({ value: item.code, label: item.label })) ?? []),
-              ]}
-            />
-            <FilterSelect
-              id="filter-cost"
-              label="Funding"
-              value={fundingType}
-              onChange={(value) => update('funding_type', value)}
-              options={[
-                { value: '', label: 'Any funding' },
-                ...(lookups?.funding_types.map((item) => ({ value: item.code, label: item.label })) ?? []),
-              ]}
-            />
-            <FilterSelect
-              id="filter-women"
-              label="Who can apply"
-              value={womenOnly}
-              onChange={(value) => update('women_only', value)}
-              options={[
-                { value: '', label: 'Everyone' },
-                { value: 'true', label: 'Women only' },
-              ]}
-            />
-            <FilterSelect
-              id="filter-sort"
-              label="Sort"
-              value={sort}
-              onChange={(value) => update('sort', value)}
-              options={[
-                { value: 'deadline', label: 'Closing soon' },
-                { value: 'title', label: 'Title A to Z' },
-              ]}
-            />
-          </div>
-        </form>
-
-        <p className="mt-6 text-sm font-extrabold" aria-live="polite">
-          {loading
-            ? 'Looking through the catalogue…'
-            : results.length < headingCount
-              ? `Showing ${results.length} of ${headingCount} opportunities`
-              : `${headingCount} ${headingCount === 1 ? 'opportunity' : 'opportunities'}`}
+        <p className="text-sm font-extrabold" aria-live="polite">
+          {contextLine}
           {!loading && q.trim() ? ' · Search ranks by match, so sort is not applied.' : ''}
         </p>
 
@@ -174,7 +103,7 @@ export function Explore() {
           </div>
         ) : results.length === 0 ? (
           <p className="sticker mt-6 p-6 font-semibold text-muted">
-            Nothing matches those filters. Clear a filter or try a broader search.
+            Nothing matches this view. Start a new search from the home page.
           </p>
         ) : (
           <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -188,29 +117,38 @@ export function Explore() {
   )
 }
 
-function FilterSelect({
-  id,
-  label,
-  value,
-  onChange,
-  options,
+function labelFor(rows: { code: string; label: string }[] | undefined, code: string) {
+  return rows?.find((row) => row.code === code)?.label ?? code
+}
+
+function viewContext({
+  q,
+  category,
+  locationMode,
+  fundingType,
+  womenOnly,
+  lookups,
+  count,
+  shown,
 }: {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: { value: string; label: string }[]
+  q: string
+  category: string
+  locationMode: string
+  fundingType: string
+  womenOnly: string
+  lookups: Lookups | null
+  count: number
+  shown: number
 }) {
-  return (
-    <label className="grid gap-1 text-sm font-extrabold" htmlFor={id}>
-      {label}
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="field">
-        {options.map((option) => (
-          <option key={option.value || 'all'} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
+  const countLabel =
+    shown < count ? `Showing ${shown} of ${count} opportunities` : `${count} ${count === 1 ? 'opportunity' : 'opportunities'}`
+  if (q.trim()) return `Results for “${q.trim()}” · ${countLabel}`
+  const parts = [
+    category ? labelFor(lookups?.categories, category) : '',
+    locationMode ? labelFor(lookups?.location_modes, locationMode) : '',
+    fundingType ? labelFor(lookups?.funding_types, fundingType) : '',
+    womenOnly === 'true' ? 'Women only' : '',
+  ].filter(Boolean)
+  if (parts.length === 0) return countLabel
+  return `${parts.join(' · ')} · ${countLabel}`
 }

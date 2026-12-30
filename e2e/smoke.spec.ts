@@ -7,7 +7,13 @@ test('home search reaches explore', async ({ page }) => {
   await page.getByRole('button', { name: 'Search' }).click()
   await expect(page).toHaveURL(/\/explore\?q=law/)
   await expect(page.getByRole('heading', { name: 'Opportunities, minus the scavenger hunt' })).toBeVisible()
-  await expect(page.getByText(/\d+ opportunit/)).toBeVisible()
+  await expect(page.getByText(/Results for “law internship”/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Back to search' })).toBeVisible()
+  await expect(page.getByLabel("Describe what you're looking for")).toHaveCount(0)
+  await page.getByRole('link', { name: 'Back to search' }).click()
+  await expect(page).toHaveURL(/\/\?q=law(\+|%20)internship#search/)
+  await expect(page.getByLabel("Describe what you're looking for")).toHaveValue('law internship')
+  await expect(page.getByLabel("Describe what you're looking for")).toBeFocused()
 })
 
 test('detail page has back navigation and no placeholder art', async ({ page }) => {
