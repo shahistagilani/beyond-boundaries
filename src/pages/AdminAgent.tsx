@@ -129,6 +129,21 @@ export function AdminAgent() {
         ))}
       </div>
 
+      {pending && !pending.draft && pending.duplicates.length > 0 ? (
+        <div className="sticker mt-4 p-4">
+          <p className="font-extrabold">This entry already exists. Nothing new was saved.</p>
+          <ul className="mt-2 grid gap-2">
+            {pending.duplicates.map((item) => (
+              <li key={item.id}>
+                <Link className="font-extrabold underline" to={`/admin/opportunities/${item.id}`}>
+                  Update {item.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {pending?.draft ? (
         <DraftPreview
           draft={pending.draft}

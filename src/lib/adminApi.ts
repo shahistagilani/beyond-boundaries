@@ -16,9 +16,36 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const response = await fetch(`/api/v1${path}`, { ...init, headers })
   if (!response.ok) {
-    throw new Error(await readAdminError(response))
+    const conflict = response.status === 409 ? await readDuplicateConflict(response) : null
+    const error = new Error(conflict?.message ?? (await readAdminError(response))) as Error & { conflict?: DuplicateConflict }
+    if (conflict) error.conflict = conflict
+    throw error
   }
   return (await response.json()) as T
+}
+
+export type DuplicateConflict = {
+  message: string
+  editPath: string
+  title: string
+  status: string
+}
+
+export async function readDuplicateConflict(response: Response): Promise<DuplicateConflict | null> {
+  const text = await response.clone().text()
+  try {
+    const body = JSON.parse(text) as { detail?: { message?: string; existing?: { edit_path?: string; title?: string; status?: string } } }
+    const existing = body.detail?.existing
+    if (!body.detail?.message || !existing?.edit_path) return null
+    return {
+      message: body.detail.message,
+      editPath: existing.edit_path,
+      title: existing.title ?? 'Existing entry',
+      status: existing.status ?? '',
+    }
+  } catch {
+    return null
+  }
 }
 
 export async function readAdminError(response: Response) {
@@ -29,6 +56,9 @@ export async function readAdminError(response: Response) {
       return typeof body.detail === 'string' ? body.detail : 'This account is signed in, but it is not an admin.'
     }
     if (typeof body.detail === 'string') return body.detail
+    if (body.detail && typeof body.detail === 'object' && 'message' in body.detail) {
+      return String((body.detail as { message: unknown }).message)
+    }
     if (Array.isArray(body.detail)) {
       return body.detail
         .map((item) => (typeof item === 'object' && item && 'msg' in item ? String(item.msg) : String(item)))

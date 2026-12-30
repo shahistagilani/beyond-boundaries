@@ -6,7 +6,7 @@ from beyond_api.agent import model as model_module
 
 EXTRACTED = {
     "slug": "sample-agent-draft",
-    "title": "Sample Agent Draft",
+    "title": "TEST-Sample Agent Draft",
     "category_code": "scholarship",
     "status_code": "draft",
     "official_url": "https://example.com/sample-agent-draft",
@@ -52,7 +52,7 @@ def test_agent_creates_draft_and_waits(client, admin_headers, monkeypatch):
 def test_agent_does_not_publish_from_chat(client, admin_headers, monkeypatch):
     extracted = dict(EXTRACTED)
     extracted["slug"] = "sample-agent-publish"
-    extracted["title"] = "Sample Agent Publish"
+    extracted["title"] = "TEST-Sample Agent Publish"
     extracted["official_url"] = "https://example.com/sample-agent-publish"
     monkeypatch.setattr(graph_module, "complete_json", lambda messages: dict(extracted))
     created = client.post(

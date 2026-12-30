@@ -34,7 +34,7 @@ def test_published_list_can_sort_by_updated(client, admin_headers):
         headers=admin_headers,
         json={
             "slug": "updated-sort-draft",
-            "title": "Updated sort draft",
+            "title": "TEST-Updated sort draft",
             "category_code": "scholarship",
             "status_code": "draft",
             "official_url": "https://example.com/updated-sort",
@@ -60,7 +60,7 @@ def test_approve_publishes_and_verifies(client, admin_headers):
         headers=admin_headers,
         json={
             "slug": "approve-me-draft",
-            "title": "Approve me draft",
+            "title": "TEST-Approve me draft",
             "category_code": "scholarship",
             "status_code": "draft",
             "official_url": "https://example.com/approve-me",
@@ -84,7 +84,7 @@ def test_admin_create_patch_and_soft_delete(client, admin_headers):
         headers=admin_headers,
         json={
             "slug": "test-admin-opportunity",
-            "title": "Admin created opportunity",
+            "title": "TEST-Admin created opportunity",
             "category_code": "conference",
             "status_code": "published",
             "official_url": "https://example.com/admin-created",
@@ -99,10 +99,10 @@ def test_admin_create_patch_and_soft_delete(client, admin_headers):
     patched = client.patch(
         f"/api/v1/admin/opportunities/{opportunity_id}",
         headers=admin_headers,
-        json={"title": "Admin updated opportunity"},
+        json={"title": "TEST-Admin updated opportunity"},
     )
     assert patched.status_code == 200
-    assert patched.json()["title"] == "Admin updated opportunity"
+    assert patched.json()["title"] == "TEST-Admin updated opportunity"
 
     public = client.get("/api/v1/opportunities/test-admin-opportunity")
     assert public.status_code == 200

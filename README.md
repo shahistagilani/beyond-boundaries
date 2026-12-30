@@ -40,6 +40,8 @@ python scripts/check_schema_sql.py
 
 Tests use a local database named `beyond_boundaries_test`. The schema check applies `db/schema.sql` to a fresh database and compares it with a database migrated by Alembic.
 
+Any row created for a test must have a title starting with `TEST-`, and it must be archived or cleaned up afterwards. See `docs/testing.md`.
+
 ## Build
 
 ```bash

@@ -14,7 +14,8 @@ from beyond_api.agent.normalise import normalise_extracted
 from beyond_api.agent.model import ModelUnavailable, complete, complete_json
 from beyond_api.catalogue import (
     create_opportunity_row,
-    find_duplicate_matches,
+    duplicate_detail,
+    find_blocking_duplicate,
     set_status,
     update_opportunity_row,
 )
@@ -192,16 +193,31 @@ def check_duplicates(state: AgentState) -> AgentState:
     extracted = state.get("extracted") or {}
     session = _session()
     try:
-        duplicates = find_duplicate_matches(
+        match = find_blocking_duplicate(
             session,
             title=extracted.get("title"),
             offered_by=extracted.get("offered_by"),
             official_url=extracted.get("official_url"),
             application_url=extracted.get("application_url"),
         )
+        if match is None:
+            return {"duplicates": []}
+        row, reason = match
+        detail = duplicate_detail(row, reason)
+        item = serialize_opportunity(row).model_dump(mode="json")
+        item["match_reasons"] = [reason]
+        item["edit_path"] = detail["existing"]["edit_path"]
+        return {
+            "duplicates": [item],
+            "intent": "duplicate_blocked",
+            "draft": None,
+            "reply": (
+                f"{detail['message']} I did not save a new draft. "
+                "Open that entry if you want to update it with any new information."
+            ),
+        }
     finally:
         session.close()
-    return {"duplicates": duplicates}
 
 
 def create_draft(state: AgentState) -> AgentState:
@@ -372,7 +388,11 @@ def build_graph(checkpointer):
     )
     graph.add_conditional_edges("classify", route_intent, {"extract": "extract", "command": "command", "help": "help"})
     graph.add_edge("extract", "duplicates")
-    graph.add_edge("duplicates", "draft")
+    graph.add_conditional_edges(
+        "duplicates",
+        lambda state: "blocked" if state.get("intent") == "duplicate_blocked" else "draft",
+        {"blocked": END, "draft": "draft"},
+    )
     graph.add_edge("draft", "confirm")
     graph.add_edge("confirm", "apply")
     graph.add_edge("apply", END)
