@@ -90,6 +90,18 @@ body {
   background: var(--color-sun);
 }
 
+.fact-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-card);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+
 .btn-ink,
 .btn-sun,
 .btn-ghost {

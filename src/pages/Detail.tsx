@@ -37,8 +37,8 @@ export function Detail() {
         <p className="mt-4 font-semibold text-muted">
           {error || 'That listing is not in the current catalogue, or it is no longer open.'}
         </p>
-        <Link to="/explore" className="mt-6 inline-flex font-extrabold underline">
-          Back to explore
+        <Link to="/explore" className="btn-ghost mt-6 text-sm">
+          ← Back to Explore
         </Link>
       </div>
     )
