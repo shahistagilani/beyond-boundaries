@@ -1,8 +1,8 @@
 export function LogoMark({ className = 'h-11 w-11' }: { className?: string }) {
   return (
     <picture>
-      <source srcSet="/brand/logo-mark.webp" type="image/webp" />
-      <img src="/brand/logo-mark.png" alt="" className={className} width={48} height={44} decoding="async" />
+      <source srcSet="/brand/logo-mark-sm.webp" type="image/webp" />
+      <img src="/brand/logo-mark-sm.png" alt="" className={className} width={48} height={44} decoding="async" />
     </picture>
   )
 }
@@ -19,6 +19,7 @@ export function HeroScene() {
           width={1119}
           height={1014}
           decoding="async"
+          fetchPriority="high"
         />
       </picture>
       <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1119 1014" aria-hidden="true">

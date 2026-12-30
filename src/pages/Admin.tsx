@@ -19,6 +19,7 @@ export function Admin() {
   const [message, setMessage] = useState('')
   const [banner, setBanner] = useState<AdminBanner | null>(null)
   const [listVersion, setListVersion] = useState(0)
+  const [listLoading, setListLoading] = useState(false)
 
   async function refreshSession() {
     const session = await authClient.getSession()
@@ -36,6 +37,7 @@ export function Admin() {
   useEffect(() => {
     if (!userEmail) return
     setItems([])
+    setListLoading(true)
     fetchAdminOpportunities(tab)
       .then(async (list) => {
         setItems(list.items)
@@ -57,6 +59,7 @@ export function Admin() {
         setDuplicates(Object.fromEntries(entries))
       })
       .catch((error: Error) => setMessage(error.message))
+      .finally(() => setListLoading(false))
   }, [userEmail, tab, listVersion])
 
   async function onAuth(event: FormEvent) {
@@ -158,6 +161,7 @@ export function Admin() {
             key={value}
             className={tab === value ? 'btn-ink' : 'btn-ghost'}
             type="button"
+            aria-pressed={tab === value}
             onClick={() => {
               setSearchParams({ tab: value })
               setListVersion((current) => current + 1)
@@ -191,7 +195,8 @@ export function Admin() {
       ) : null}
 
       <div className="mt-6 grid gap-4">
-        {items.length === 0 ? <p className="font-semibold text-muted">Nothing in this list.</p> : null}
+        {listLoading ? <p className="font-semibold text-muted">Loading this list…</p> : null}
+        {!listLoading && items.length === 0 ? <p className="font-semibold text-muted">Nothing in this list.</p> : null}
         {items.map((item) => (
           <article key={item.id} className="sticker p-4">
             <p className="stamp">{item.status.label}</p>

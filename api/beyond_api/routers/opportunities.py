@@ -67,7 +67,7 @@ def list_public_opportunities(
         sort=sort,
     )
     return OpportunityListResponse(
-        items=[serialize_opportunity(row) for row in rows],
+        items=[serialize_opportunity(row, public=True) for row in rows],
         total=total,
         page=page,
         page_size=page_size,
@@ -107,7 +107,7 @@ def search_public_opportunities(
         page_size=page_size,
     )
     return OpportunitySearchResponse(
-        items=[serialize_opportunity(row) for row in rows],
+        items=[serialize_opportunity(row, public=True) for row in rows],
         total=total,
         page=page,
         page_size=page_size,
@@ -135,4 +135,4 @@ def get_public_opportunity(slug: str, session: Session = Depends(get_db)) -> Opp
     )
     if row is None or not compute_is_open(row):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Opportunity not found.")
-    return serialize_opportunity(row)
+    return serialize_opportunity(row, public=True)
