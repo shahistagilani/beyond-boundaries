@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: bb
+          POSTGRES_PASSWORD: bb
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bb"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install API dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r api/requirements.txt
+      - name: API tests
+        run: .venv/bin/pytest api/tests -q
+      - name: Frontend install and build
+        run: |
+          npm ci
+          npm run build
+      - name: Install Playwright Chrome
+        run: npx playwright install chrome
+      - name: Start API and site
+        run: |
+          .venv/bin/python api/scripts/migrate.py
+          cd api && ../.venv/bin/uvicorn index:app --port 8000 &
+          npm run dev -- --host 127.0.0.1 --port 5173 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/api/v1/health && curl -sf http://127.0.0.1:5173/ && break
+            sleep 1
+          done
+      - name: Playwright smoke
+        run: npx playwright test
+        env:
+          E2E_BASE_URL: http://127.0.0.1:5173

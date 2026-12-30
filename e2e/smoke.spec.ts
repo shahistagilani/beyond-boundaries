@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test'
+
+test('home search reaches explore', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Find the opportunity that takes you beyond boundaries.' })).toBeVisible()
+  await page.getByLabel("Describe what you're looking for").fill('law internship')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await expect(page).toHaveURL(/\/explore\?q=law/)
+  await expect(page.getByRole('heading', { name: 'Opportunities, minus the scavenger hunt' })).toBeVisible()
+  await expect(page.getByText(/\d+ opportunit/)).toBeVisible()
+})
+
+test('detail page has back navigation and no placeholder art', async ({ page }) => {
+  await page.goto('/opportunities/nalsa-internship')
+  await expect(page.getByRole('heading', { name: 'NALSA Law Internship Programme' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '← Back to Explore' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Apply on official site' })).toBeVisible()
+  await expect(page.getByText('Deadline: Check official site')).toBeVisible()
+  await expect(page.locator('img[alt*="illustration"]')).toHaveCount(0)
+})
+
+test('about and submit pages load', async ({ page }) => {
+  await page.goto('/about')
+  await expect(page.getByRole('heading', { name: 'A shorter path to the official page' })).toBeVisible()
+  await page.goto('/submit')
+  await expect(page.getByRole('heading', { name: 'Know a chance we missed?' })).toBeVisible()
+})
+
+test('admin sign-in is shown when signed out', async ({ page }) => {
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: 'Sign in to review the catalogue' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+})
+
+test('admin queue renders with a mocked session', async ({ page }) => {
+  await page.route('**/get-session', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        session: { token: 'test-admin-token' },
+        user: { email: 'admin@example.com', name: 'Admin' },
+      }),
+    })
+  })
+  await page.route('**/api/v1/admin/opportunities**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            slug: 'mock-draft',
+            title: 'Mock Draft Opportunity',
+            offered_by: 'Mock Org',
+            official_url: 'https://example.com/mock',
+            application_deadline: null,
+            created_at: '2026-12-30T00:00:00Z',
+            category: { code: 'scholarship', label: 'Scholarship' },
+            status: { code: 'draft', label: 'Draft' },
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      }),
+    })
+  })
+  await page.route('**/api/v1/admin/opportunities/**/duplicates', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    })
+  })
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: 'Mock Draft Opportunity' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Drafts' })).toBeVisible()
+})
