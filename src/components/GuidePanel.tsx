@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 const GUIDE_PROMPTS = ['Fully funded exchanges for Class 11', 'Online internships', 'Scholarships closing soon']
 
-export function GuidePanel() {
+export function GuidePanel({ showTitle = true }: { showTitle?: boolean }) {
   const [guideNote, setGuideNote] = useState('')
 
   function onGuideSubmit(event: FormEvent) {
@@ -11,13 +11,17 @@ export function GuidePanel() {
   }
 
   return (
-    <section className="sticker bg-card p-5 sm:p-6" aria-labelledby="guide-heading">
-      <p className="stamp">Guide</p>
-      <h2 id="guide-heading" className="mt-3 font-display text-3xl font-extrabold">
-        Talk to the guide
-      </h2>
-      <p className="mt-4 max-w-xl rounded-[1.2rem] border-[3px] border-ink bg-mint px-4 py-3 font-semibold">
-        Hi. Tell me the class, the kind of chance, or a country. I will help you narrow the list. Nothing you type is saved.
+    <section className="sticker bg-card p-5 sm:p-6" aria-labelledby={showTitle ? 'guide-heading' : undefined} aria-label={showTitle ? undefined : 'Talk to the guide'}>
+      {showTitle ? (
+        <>
+          <p className="stamp">Guide</p>
+          <h2 id="guide-heading" className="mt-3 font-display text-3xl font-extrabold">
+            Talk to the guide
+          </h2>
+        </>
+      ) : null}
+      <p className={`${showTitle ? 'mt-4' : ''} max-w-xl rounded-[1.2rem] border-[3px] border-ink bg-mint px-4 py-3 font-semibold`}>
+        You can ask about your class, the kind of opportunity, or a country. The guide is coming soon. Nothing you type is saved.
       </p>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example questions">
         {GUIDE_PROMPTS.map((prompt) => (
@@ -39,7 +43,7 @@ export function GuidePanel() {
         <input
           id="guide-input"
           className="field min-h-12 flex-1 rounded-full px-5"
-          placeholder="Ask about a scholarship, exchange, or internship"
+          placeholder="For example: fully funded exchange for Class 11"
           disabled
         />
         <button type="submit" className="btn-ink min-h-12 px-5" disabled>

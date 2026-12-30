@@ -49,13 +49,13 @@ export function OpportunityCard({ opportunity }: Props) {
           </dd>
         </div>
         <div>
-          <dt className="font-extrabold">Location</dt>
+          <dt className="font-extrabold">Where</dt>
           <dd className="text-muted">
             {[opportunity.location_mode?.label, opportunity.country].filter(Boolean).join(', ') || 'Check official site'}
           </dd>
         </div>
         <div>
-          <dt className="font-extrabold">Cost</dt>
+          <dt className="font-extrabold">Cost to join</dt>
           <dd className="text-muted">{opportunity.funding_type?.label ?? 'Check official site'}</dd>
         </div>
       </dl>
@@ -66,7 +66,7 @@ export function OpportunityCard({ opportunity }: Props) {
           className="btn-ink text-sm"
           onClick={() => markExploreVisit(opportunity.slug)}
         >
-          View details
+          See if you qualify
         </Link>
         <a
           href={opportunity.official_url}
@@ -74,7 +74,7 @@ export function OpportunityCard({ opportunity }: Props) {
           rel="noopener noreferrer"
           className="btn-ghost text-sm"
         >
-          Official page
+          Open the official page
         </a>
       </div>
     </article>

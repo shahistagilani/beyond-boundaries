@@ -1,7 +1,7 @@
 import type { Opportunity } from './api'
 
 export function formatDeadline(opportunity: Opportunity) {
-  if (opportunity.is_rolling) return 'Rolling applications'
+  if (opportunity.is_rolling) return 'Open all year or rolling'
   if (!opportunity.application_deadline) return 'Check official site'
   const date = new Date(`${opportunity.application_deadline}T00:00:00`)
   return new Intl.DateTimeFormat('en-IN', {

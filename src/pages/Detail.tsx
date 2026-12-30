@@ -18,7 +18,7 @@ export function Detail() {
     fetchOpportunity(id)
       .then(setOpportunity)
       .catch(() => {
-        setError('This listing could not be loaded.')
+        setError('This opportunity could not be loaded. Please try again in a moment.')
         setOpportunity(null)
       })
   }, [id])
@@ -36,10 +36,10 @@ export function Detail() {
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <h1 className="font-display text-4xl font-extrabold">Opportunity not found</h1>
         <p className="mt-4 font-semibold text-muted">
-          {error || 'That listing is not in the current catalogue, or it is no longer open.'}
+          {error || 'This opportunity is not in the current list, or it is no longer open.'}
         </p>
         <Link to="/explore" className="btn-ghost mt-6 text-sm">
-          ← Back to Explore
+          Browse opportunities
         </Link>
       </div>
     )
