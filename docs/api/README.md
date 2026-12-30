@@ -16,11 +16,13 @@ export BASE_URL=http://127.0.0.1:8000/api/v1
 export ADMIN_API_TOKEN=dev-admin-token
 ```
 
-Admin calls need:
+Admin calls need a bearer token. Scripts and agents use the service token:
 
 ```bash
 -H "Authorization: Bearer $ADMIN_API_TOKEN"
 ```
+
+Humans sign in at `/admin`. The browser sends the Neon Auth JWT from `authClient.getSession()` as `Authorization: Bearer <jwt>`. A signed-in user is not an admin until Neon Auth role is `admin` or the email is listed in `ADMIN_EMAILS`.
 
 ## Public reads
 

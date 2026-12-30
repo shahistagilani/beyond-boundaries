@@ -144,7 +144,7 @@ def create_opportunity(
         slug=payload.slug,
         title=payload.title,
         official_url=payload.official_url,
-        created_by=payload.created_by or actor,
+        created_by=actor,
         category_id=lookup_by_code(session, Category, payload.category_code).id,
         status_id=lookup_by_code(session, Status, payload.status_code).id,
     )
@@ -176,7 +176,7 @@ def update_opportunity(
         if clash is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That slug is already used.")
     _apply_write(session, row, payload, creating=False)
-    row.updated_by = payload.updated_by or actor
+    row.updated_by = actor
     row.updated_at = datetime.now(timezone.utc)
     session.flush()
     session.refresh(row)
