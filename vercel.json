@@ -9,10 +9,14 @@
     "backend": {
       "root": "api",
       "framework": "fastapi",
-      "entrypoint": "index:app"
+      "entrypoint": "index:app",
+      "functions": {
+        "**/*.py": { "maxDuration": 60 }
+      }
     }
   },
   "rewrites": [
+    { "source": "/api/mcp", "destination": "/api/mcp/" },
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]

@@ -47,6 +47,8 @@ export type Opportunity = {
   image_alt: string | null
   tags: string | null
   last_verified_at: string | null
+  created_at: string
+  updated_at: string
   deleted_at?: string | null
 }
 

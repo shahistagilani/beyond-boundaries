@@ -28,6 +28,30 @@ def test_create_rejects_wrong_token(client):
     assert response.status_code == 401
 
 
+def test_approve_publishes_and_verifies(client, admin_headers):
+    created = client.post(
+        "/api/v1/admin/opportunities",
+        headers=admin_headers,
+        json={
+            "slug": "approve-me-draft",
+            "title": "Approve me draft",
+            "category_code": "scholarship",
+            "status_code": "draft",
+            "official_url": "https://example.com/approve-me",
+        },
+    )
+    assert created.status_code == 201, created.text
+    approved = client.post(
+        f"/api/v1/admin/opportunities/{created.json()['id']}/approve",
+        headers=admin_headers,
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"]["code"] == "published"
+    assert body["is_verified"] is True
+    assert body["last_verified_at"]
+
+
 def test_admin_create_patch_and_soft_delete(client, admin_headers):
     created = client.post(
         "/api/v1/admin/opportunities",

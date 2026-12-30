@@ -14,6 +14,22 @@ def _rpc(client, method, params=None, headers=None, req_id=1):
     )
 
 
+def test_mcp_accepts_path_without_trailing_slash(client):
+    response = client.post(
+        "/api/mcp",
+        headers={"Accept": "application/json, text/event-stream", "Content-Type": "application/json"},
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/list",
+            "params": {},
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 200, response.text
+    assert "search_opportunities" in response.text
+
+
 def test_mcp_lists_public_tools(client):
     init = _rpc(
         client,

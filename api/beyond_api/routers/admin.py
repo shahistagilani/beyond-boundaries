@@ -13,6 +13,7 @@ from beyond_api.db import get_db
 from beyond_api.embeddings import backfill_missing_embeddings, embeddings_configured, maybe_set_embedding
 from beyond_api.lookups import get_lookup_model, get_lookup_or_404, lookup_by_code, serialize_lookup
 from beyond_api.models import Category, EligibilityBasis, FundingType, LocationMode, Opportunity, Status
+from beyond_api.catalogue import find_duplicate_matches
 from beyond_api.queries import OpportunityFilters, list_opportunities, opportunity_load_options
 from beyond_api.schemas import (
     ImageUploadResponse,
@@ -76,7 +77,7 @@ def admin_list_opportunities(
     session: Session = Depends(get_db),
     page: int = Query(1, ge=1, description="1-based page number."),
     page_size: int = Query(50, ge=1, le=200, description="Items per page, maximum 200."),
-    sort: str = Query("deadline", description="Sort by deadline or title."),
+    sort: str = Query("deadline", description="Sort by deadline, title, or created."),
     status_code: str | None = Query(None, alias="status", description="Optional status lookup code."),
     include_expired: bool = Query(
         True,
@@ -85,8 +86,8 @@ def admin_list_opportunities(
     include_deleted: bool = Query(False, description="When true, include soft-deleted rows."),
     category: str | None = Query(None, description="Optional category lookup code."),
 ) -> OpportunityListResponse:
-    if sort not in {"deadline", "title"}:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="sort must be deadline or title.")
+    if sort not in {"deadline", "title", "created"}:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="sort must be deadline, title, or created.")
     rows, total = list_opportunities(
         session,
         OpportunityFilters(
@@ -181,6 +182,46 @@ def update_opportunity(
     session.flush()
     session.refresh(row)
     maybe_set_embedding(row)
+    session.commit()
+    return serialize_opportunity(_load_opportunity(session, row.id))
+
+
+@router.get(
+    "/opportunities/{opportunity_id}/duplicates",
+    summary="Find duplicates of one opportunity",
+    description="Compare one admin opportunity with the rest of the catalogue using title, URLs, organiser, and embeddings.",
+)
+def opportunity_duplicates(opportunity_id: UUID, session: Session = Depends(get_db)) -> dict:
+    row = _load_opportunity(session, opportunity_id)
+    matches = find_duplicate_matches(
+        session,
+        title=row.title,
+        offered_by=row.offered_by,
+        official_url=row.official_url,
+        application_url=row.application_url,
+    )
+    return {"items": [item for item in matches if item["id"] != str(row.id)]}
+
+
+@router.post(
+    "/opportunities/{opportunity_id}/approve",
+    response_model=OpportunityOut,
+    summary="Approve and publish an opportunity",
+    description="Set status to published, mark the listing verified, and stamp last_verified_at with the current time.",
+)
+def approve_opportunity(
+    opportunity_id: UUID,
+    session: Session = Depends(get_db),
+    actor: str = Depends(require_admin),
+) -> OpportunityOut:
+    row = _load_opportunity(session, opportunity_id)
+    published = lookup_by_code(session, Status, "published")
+    now = datetime.now(timezone.utc)
+    row.status_id = published.id
+    row.is_verified = True
+    row.last_verified_at = now
+    row.updated_by = actor
+    row.updated_at = now
     session.commit()
     return serialize_opportunity(_load_opportunity(session, row.id))
 

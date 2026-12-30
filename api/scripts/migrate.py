@@ -20,6 +20,9 @@ def main() -> None:
     config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(ROOT / "alembic"))
     command.upgrade(config, "head")
+    from beyond_api.agent.checkpointer import setup_checkpointer
+
+    setup_checkpointer()
     session = get_session_factory()()
     try:
         result = seed_all(session)

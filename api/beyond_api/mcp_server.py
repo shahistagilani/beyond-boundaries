@@ -12,7 +12,7 @@ from fastmcp.server.dependencies import get_http_headers
 from beyond_api.auth import resolve_admin_token
 from beyond_api.catalogue import (
     create_opportunity_row,
-    find_duplicate_rows,
+    find_duplicate_matches,
     load_opportunity,
     public_search,
     serialize_rows,
@@ -107,13 +107,24 @@ def find_duplicates(
     title: str | None = None,
     offered_by: str | None = None,
     official_url: str | None = None,
+    application_url: str | None = None,
 ) -> dict[str, Any]:
-    """Find existing catalogue rows that may duplicate a proposed opportunity. Admin only."""
+    """Find catalogue rows that may duplicate a proposed opportunity.
+
+    Matches partial titles, organiser names, official or application URLs, and
+    embedding similarity when vectors are available. Admin only.
+    """
     actor = _require_admin_from_headers()
     session = _session()
     try:
-        rows = find_duplicate_rows(session, title=title, offered_by=offered_by, official_url=official_url)
-        return {"actor": actor, "items": serialize_rows(rows)}
+        items = find_duplicate_matches(
+            session,
+            title=title,
+            offered_by=offered_by,
+            official_url=official_url,
+            application_url=application_url,
+        )
+        return {"actor": actor, "items": items}
     finally:
         session.close()
 

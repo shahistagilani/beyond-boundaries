@@ -1,0 +1,350 @@
+"""LangGraph admin agent: intake, extract, duplicate check, confirm, save."""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Literal, TypedDict
+from uuid import UUID
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+
+from beyond_api.agent.fetch import fetch_page_text
+from beyond_api.agent.model import ModelUnavailable, complete, complete_json
+from beyond_api.catalogue import (
+    create_opportunity_row,
+    find_duplicate_matches,
+    set_status,
+    update_opportunity_row,
+)
+from beyond_api.db import get_session_factory
+from beyond_api.queries import OpportunityFilters, list_opportunities
+from beyond_api.schemas import OpportunityPatch, OpportunityWrite
+from beyond_api.serialize import serialize_opportunity
+
+LOOKUP_DEFAULTS = {
+    "category_code": "scholarship",
+    "status_code": "draft",
+}
+
+
+class AgentState(TypedDict, total=False):
+    actor: str
+    message: str
+    source_url: str | None
+    image_url: str | None
+    image_data_url: str | None
+    page_text: str
+    intent: str
+    extracted: dict[str, Any]
+    duplicates: list[dict[str, Any]]
+    draft: dict[str, Any] | None
+    decision: dict[str, Any]
+    reply: str
+    confirmation: dict[str, Any] | None
+    error: str | None
+
+
+def _session():
+    return get_session_factory()()
+
+
+def _slugify(title: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return slug[:80] or "draft-opportunity"
+
+
+def intake(state: AgentState) -> AgentState:
+    page_text = state.get("page_text") or ""
+    url = state.get("source_url")
+    if url and not page_text:
+        page_text = fetch_page_text(url)
+    return {"page_text": page_text, "error": None}
+
+
+def classify(state: AgentState) -> AgentState:
+    message = (state.get("message") or "").strip()
+    lowered = message.lower()
+    if state.get("source_url") or state.get("image_url") or state.get("image_data_url") or len(message) > 280:
+        return {"intent": "create"}
+    if lowered.startswith("add ") or ("draft" in lowered and "save" not in lowered):
+        return {"intent": "create"}
+    if lowered.startswith("search ") or lowered.startswith("find "):
+        return {"intent": "search"}
+    if "publish" in lowered:
+        return {"intent": "publish_blocked"}
+    if "archive" in lowered:
+        return {"intent": "archive"}
+    if lowered.startswith("update ") or lowered.startswith("set "):
+        return {"intent": "update"}
+    if state.get("draft") and lowered in {"save", "save draft", "confirm", "yes"}:
+        return {"intent": "confirm"}
+    return {"intent": "help"}
+
+
+def route_intent(state: AgentState) -> Literal["extract", "command", "help"]:
+    intent = state.get("intent") or "help"
+    if intent == "create":
+        return "extract"
+    if intent in {"search", "publish_blocked", "archive", "update", "confirm"}:
+        return "command"
+    return "help"
+
+
+def extract(state: AgentState) -> AgentState:
+    source = "\n\n".join(
+        part
+        for part in [
+            state.get("message") or "",
+            f"Source URL: {state.get('source_url')}" if state.get("source_url") else "",
+            state.get("page_text") or "",
+        ]
+        if part
+    )
+    user_content: Any = (
+        "Extract one student opportunity as JSON with keys: slug, title, category_code, "
+        "official_url, summary, description, offered_by, offered_by_details, women_only, "
+        "is_rolling, min_age, max_age, min_class, max_class, education_levels, fields_of_study, "
+        "eligibility_basis_code, eligibility_notes, location_mode_code, city, country, "
+        "funding_type_code, funding_amount, funding_notes, application_opens, application_deadline, "
+        "program_start, program_end, timeline_notes, application_url, tags. "
+        "Use lookup codes only: category scholarship|grant|exchange|fellowship|conference|mun|internship|externship; "
+        "location_mode online|in_person|hybrid; funding_type fully_funded|partial|stipend|free|paid; "
+        "eligibility_basis merit|need|merit_and_need|open. status_code must be draft. "
+        "Use null when a fact is not stated. Dates must be YYYY-MM-DD.\n\n"
+        f"SOURCE:\n{source[:14000]}"
+    )
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": "You extract catalogue fields for Beyond Boundaries. Reply with JSON only."},
+    ]
+    image = state.get("image_data_url") or state.get("image_url")
+    if image:
+        messages.append(
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": user_content if isinstance(user_content, str) else str(user_content)},
+                    {"type": "image_url", "image_url": {"url": image}},
+                ],
+            }
+        )
+    else:
+        messages.append({"role": "user", "content": user_content})
+    try:
+        extracted = complete_json(messages)
+    except ModelUnavailable as exc:
+        return {"error": str(exc), "reply": str(exc), "intent": "error"}
+    except Exception:
+        return {
+            "error": "Could not extract opportunity fields.",
+            "reply": "Could not extract opportunity fields from that source.",
+            "intent": "error",
+        }
+    title = str(extracted.get("title") or "Untitled opportunity").strip()
+    extracted["title"] = title
+    extracted["slug"] = str(extracted.get("slug") or _slugify(title))
+    extracted["status_code"] = "draft"
+    extracted["category_code"] = extracted.get("category_code") or LOOKUP_DEFAULTS["category_code"]
+    extracted["official_url"] = extracted.get("official_url") or state.get("source_url") or "https://example.com"
+    if state.get("image_url") and not extracted.get("image_url"):
+        extracted["image_url"] = state.get("image_url")
+        extracted["image_alt"] = extracted.get("image_alt") or title
+    return {"extracted": extracted}
+
+
+def check_duplicates(state: AgentState) -> AgentState:
+    if state.get("intent") == "error":
+        return {}
+    extracted = state.get("extracted") or {}
+    session = _session()
+    try:
+        duplicates = find_duplicate_matches(
+            session,
+            title=extracted.get("title"),
+            offered_by=extracted.get("offered_by"),
+            official_url=extracted.get("official_url"),
+            application_url=extracted.get("application_url"),
+        )
+    finally:
+        session.close()
+    return {"duplicates": duplicates}
+
+
+def create_draft(state: AgentState) -> AgentState:
+    if state.get("intent") == "error":
+        return {}
+    extracted = dict(state.get("extracted") or {})
+    extracted["status_code"] = "draft"
+    session = _session()
+    try:
+        allowed = set(OpportunityWrite.model_fields)
+        payload = OpportunityWrite.model_validate({key: value for key, value in extracted.items() if key in allowed})
+        row = create_opportunity_row(session, payload, state.get("actor") or "admin")
+        draft = serialize_opportunity(row).model_dump(mode="json")
+    except Exception as exc:
+        return {"error": str(exc), "reply": f"Could not save the draft: {exc}", "intent": "error"}
+    finally:
+        session.close()
+    return {"draft": draft}
+
+
+def await_confirmation(state: AgentState) -> AgentState:
+    if state.get("intent") == "error":
+        return {"confirmation": None}
+    decision = interrupt(
+        {
+            "type": "confirm_draft",
+            "draft": state.get("draft"),
+            "extracted": state.get("extracted"),
+            "duplicates": state.get("duplicates") or [],
+            "prompt": "Review the draft. Save it as a draft, or open it to edit every field. Publishing happens on the review page.",
+        }
+    )
+    if not isinstance(decision, dict):
+        decision = {"action": str(decision)}
+    return {"decision": decision}
+
+
+def apply_decision(state: AgentState) -> AgentState:
+    if state.get("intent") == "error":
+        return {}
+    draft = state.get("draft") or {}
+    decision = state.get("decision") or {}
+    action = str(decision.get("action") or "save_draft")
+    edits = decision.get("edits") or {}
+    actor = state.get("actor") or "admin"
+    opportunity_id = draft.get("id")
+    if not opportunity_id:
+        return {"reply": "There is no draft to confirm.", "confirmation": None}
+    session = _session()
+    try:
+        if edits:
+            row = update_opportunity_row(session, UUID(opportunity_id), OpportunityPatch.model_validate(edits), actor)
+            draft = serialize_opportunity(row).model_dump(mode="json")
+        # The agent never publishes. Approval happens on the admin review page.
+        if draft.get("status", {}).get("code") != "draft":
+            row = set_status(session, UUID(opportunity_id), "draft", actor)
+            draft = serialize_opportunity(row).model_dump(mode="json")
+        reply = f"Saved draft {draft['title']}. Open it on the review page to edit or approve it."
+    finally:
+        session.close()
+    return {"draft": draft, "reply": reply, "confirmation": None}
+
+
+def run_command(state: AgentState) -> AgentState:
+    intent = state.get("intent")
+    message = state.get("message") or ""
+    actor = state.get("actor") or "admin"
+    session = _session()
+    try:
+        if intent == "search":
+            query = re.sub(r"^(search|find)\s+", "", message, flags=re.I).strip()
+            rows, total = list_opportunities(
+                session,
+                OpportunityFilters(published_only=False, active_only=False, include_expired=True, q=query),
+                page=1,
+                page_size=8,
+                sort="title",
+            )
+            titles = ", ".join(row.title for row in rows) or "no matches"
+            return {"reply": f"{total} matches: {titles}", "confirmation": None}
+        if intent == "confirm" and state.get("draft"):
+            return apply_decision({**state, "decision": {"action": "save_draft"}})
+        target = _resolve_target(session, message, state.get("draft"))
+        if target is None:
+            return {"reply": "Tell me which opportunity to change, by slug or id.", "confirmation": None}
+        if intent == "publish_blocked":
+            return {
+                "reply": "I only save drafts. Approve and publish from the admin review page.",
+                "confirmation": None,
+            }
+        if intent == "archive":
+            row = set_status(session, target, "archived", actor)
+            return {"reply": f"Archived {row.title}.", "draft": serialize_opportunity(row).model_dump(mode="json")}
+        if intent == "update":
+            field, value = _parse_update(message)
+            if not field:
+                return {"reply": "Say which field to update, for example: update summary to ..."}
+            row = update_opportunity_row(session, target, OpportunityPatch.model_validate({field: value}), actor)
+            return {"reply": f"Updated {field} on {row.title}.", "draft": serialize_opportunity(row).model_dump(mode="json")}
+    finally:
+        session.close()
+    return {"reply": "I could not run that command."}
+
+
+def help_reply(state: AgentState) -> AgentState:
+    if state.get("reply"):
+        return {}
+    return {
+        "reply": (
+            "Paste a link, poster text, or photo and I will draft an opportunity. "
+            "You can also say search, archive, or update a field. Publishing happens on the review page."
+        ),
+        "confirmation": None,
+    }
+
+
+def _resolve_target(session, message: str, draft: dict | None) -> UUID | None:
+    from sqlalchemy import select
+    from beyond_api.models import Opportunity
+
+    match = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", message, re.I)
+    if match:
+        return UUID(match.group(0))
+    slug_match = re.search(r"\b([a-z0-9]+(?:-[a-z0-9]+)+)\b", message.lower())
+    if slug_match:
+        row = session.scalar(select(Opportunity).where(Opportunity.slug == slug_match.group(1)))
+        if row:
+            return row.id
+    if draft and draft.get("id"):
+        return UUID(draft["id"])
+    return None
+
+
+def _parse_update(message: str) -> tuple[str | None, str | None]:
+    match = re.search(r"(?:update|set)\s+([a-z_]+)\s+(?:to|=)\s+(.+)$", message, re.I)
+    if not match:
+        return None, None
+    return match.group(1), match.group(2).strip()
+
+
+def build_graph(checkpointer):
+    graph = StateGraph(AgentState)
+    graph.add_node("intake", intake)
+    graph.add_node("classify", classify)
+    graph.add_node("extract", extract)
+    graph.add_node("duplicates", check_duplicates)
+    graph.add_node("draft", create_draft)
+    graph.add_node("confirm", await_confirmation)
+    graph.add_node("apply", apply_decision)
+    graph.add_node("command", run_command)
+    graph.add_node("help", help_reply)
+    graph.add_edge(START, "intake")
+    graph.add_edge("intake", "classify")
+    graph.add_conditional_edges("classify", route_intent, {"extract": "extract", "command": "command", "help": "help"})
+    graph.add_edge("extract", "duplicates")
+    graph.add_edge("duplicates", "draft")
+    graph.add_edge("draft", "confirm")
+    graph.add_edge("confirm", "apply")
+    graph.add_edge("apply", END)
+    graph.add_edge("command", END)
+    graph.add_edge("help", END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+def public_result(state: dict[str, Any], interrupt_payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    confirmation = interrupt_payload or state.get("confirmation")
+    return {
+        "reply": state.get("reply")
+        or (confirmation or {}).get("prompt")
+        or "Review the extracted draft.",
+        "draft": state.get("draft"),
+        "extracted": state.get("extracted"),
+        "duplicates": state.get("duplicates") or [],
+        "confirmation": confirmation,
+        "error": state.get("error"),
+    }
+
+
+# complete is imported so tests can patch the model module used by extract.
+_ = complete

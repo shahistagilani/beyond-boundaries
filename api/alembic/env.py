@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 def include_object(object_, name, type_, reflected, compare_to):  # noqa: ANN001
     """Keep Alembic away from Neon Auth's managed neon_auth schema."""
     schema = getattr(object_, "schema", None)
-    if schema == "neon_auth":
+    if schema in {"neon_auth", "langgraph"}:
         return False
     if type_ == "table" and name == "user" and schema == "neon_auth":
         return False

@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from beyond_api.embeddings import maybe_set_embedding
+from beyond_api.embeddings import embed_query, embeddings_configured, maybe_set_embedding
 from beyond_api.lookups import lookup_by_code
 from beyond_api.models import Category, EligibilityBasis, FundingType, LocationMode, Opportunity, Status
 from beyond_api.queries import opportunity_load_options, public_filters, search_opportunities
 from beyond_api.schemas import OpportunityPatch, OpportunityWrite
 from beyond_api.serialize import serialize_opportunity
+
+_STOPWORDS = {"the", "and", "for", "with", "from", "india", "program", "programme", "a", "an", "of", "to", "in"}
 
 
 def load_opportunity(session: Session, opportunity_id: UUID) -> Opportunity:
@@ -96,32 +100,126 @@ def set_status(session: Session, opportunity_id: UUID, status_code: str, actor: 
     )
 
 
+def normalize_url(url: str | None) -> str | None:
+    if not url or not url.strip():
+        return None
+    parsed = urlparse(url.strip())
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    path = (parsed.path or "").rstrip("/").lower()
+    if not host:
+        return url.strip().rstrip("/").lower()
+    return f"{host}{path}"
+
+
+def _tokens(value: str) -> list[str]:
+    return [token for token in re.findall(r"[a-z0-9]+", value.lower()) if token not in _STOPWORDS and len(token) > 1]
+
+
+def _title_matches(query: str, title: str, slug: str) -> bool:
+    needle = query.strip().lower()
+    haystack = f"{title} {slug.replace('-', ' ')}".lower()
+    if len(needle) >= 4 and needle in haystack:
+        return True
+    query_tokens = _tokens(query)
+    title_tokens = set(_tokens(haystack))
+    if len(query_tokens) >= 2 and all(token in title_tokens for token in query_tokens):
+        return True
+    return False
+
+
+def find_duplicate_matches(
+    session: Session,
+    *,
+    title: str | None = None,
+    offered_by: str | None = None,
+    official_url: str | None = None,
+    application_url: str | None = None,
+) -> list[dict]:
+    """Return likely duplicates using partial titles, URLs, organiser, and embeddings."""
+    rows = list(
+        session.scalars(
+            select(Opportunity).options(*opportunity_load_options()).where(Opportunity.deleted_at.is_(None))
+        ).unique()
+    )
+    wanted_urls = {normalize_url(official_url), normalize_url(application_url)} - {None}
+    scored: dict[UUID, dict] = {}
+
+    def add(row: Opportunity, reason: str, score: float) -> None:
+        current = scored.get(row.id)
+        if current is None:
+            scored[row.id] = {"row": row, "reasons": [reason], "score": score}
+            return
+        if reason not in current["reasons"]:
+            current["reasons"].append(reason)
+        current["score"] = max(current["score"], score)
+
+    for row in rows:
+        row_urls = {normalize_url(row.official_url), normalize_url(row.application_url)} - {None}
+        if wanted_urls and row_urls & wanted_urls:
+            add(row, "url", 1.0)
+        if title and _title_matches(title, row.title, row.slug):
+            add(row, "title", 0.86)
+        if offered_by and row.offered_by and offered_by.strip().lower() in row.offered_by.lower():
+            if title and _title_matches(title, row.title, row.slug):
+                add(row, "organiser", 0.9)
+            elif not title:
+                add(row, "organiser", 0.7)
+
+    query_text = " ".join(part for part in [title, offered_by] if part and part.strip())
+    if query_text and embeddings_configured():
+        vector = embed_query(query_text)
+        if vector is not None:
+            distance = Opportunity.embedding.cosine_distance(vector)
+            nearest = session.execute(
+                select(Opportunity, distance.label("distance"))
+                .options(*opportunity_load_options())
+                .where(Opportunity.deleted_at.is_(None), Opportunity.embedding.is_not(None))
+                .order_by(distance)
+                .limit(5)
+            ).unique()
+            for row, dist in nearest:
+                if dist is None:
+                    continue
+                similarity = 1 - float(dist)
+                if similarity >= 0.78:
+                    add(row, "semantic", similarity)
+
+    matches = sorted(scored.values(), key=lambda item: item["score"], reverse=True)[:10]
+    return [
+        {
+            **serialize_opportunity(item["row"]).model_dump(mode="json"),
+            "match_reasons": item["reasons"],
+            "match_score": round(item["score"], 3),
+        }
+        for item in matches
+    ]
+
+
 def find_duplicate_rows(
     session: Session,
     *,
     title: str | None,
     offered_by: str | None,
     official_url: str | None,
+    application_url: str | None = None,
 ) -> list[Opportunity]:
-    clauses = []
-    if official_url:
-        clauses.append(Opportunity.official_url == official_url)
-    if title:
-        clauses.append(Opportunity.title.ilike(title.strip()))
-    if offered_by and title:
-        clauses.append(
-            Opportunity.offered_by.ilike(offered_by.strip()) & Opportunity.title.ilike(f"%{title.strip()}%")
-        )
-    if not clauses:
-        return []
-    stmt = (
-        select(Opportunity)
-        .options(*opportunity_load_options())
-        .where(Opportunity.deleted_at.is_(None), or_(*clauses))
-        .order_by(Opportunity.title)
-        .limit(20)
+    matches = find_duplicate_matches(
+        session,
+        title=title,
+        offered_by=offered_by,
+        official_url=official_url,
+        application_url=application_url,
     )
-    return list(session.scalars(stmt).unique())
+    ids = [UUID(item["id"]) for item in matches]
+    if not ids:
+        return []
+    rows = list(
+        session.scalars(
+            select(Opportunity).options(*opportunity_load_options()).where(Opportunity.id.in_(ids))
+        ).unique()
+    )
+    by_id = {row.id: row for row in rows}
+    return [by_id[item_id] for item_id in ids if item_id in by_id]
 
 
 def public_search(session: Session, query: str, **filters):
