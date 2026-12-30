@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BooksArt, GlobeArt, HeroScene, Squiggle, StampArt } from '../components/Art'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { Reveal } from '../components/Reveal'
@@ -34,7 +34,9 @@ const categoryTone = ['bg-sun', 'bg-mint', 'bg-lilac', 'bg-coral', 'bg-paper-2',
 
 export function Home() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [categories, setCategories] = useState<LookupValue[]>([])
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
   const [loadError, setLoadError] = useState('')
@@ -63,6 +65,19 @@ export function Home() {
       .slice(0, 3)
   }, [opportunities])
 
+  useEffect(() => {
+    const incoming = params.get('q')
+    if (incoming) setQuery(incoming)
+  }, [params])
+
+  useEffect(() => {
+    if (location.hash !== '#search') return
+    const input = document.getElementById('home-search')
+    if (!(input instanceof HTMLInputElement)) return
+    input.scrollIntoView({ block: 'center' })
+    input.focus()
+  }, [location.hash])
+
   function onSearch(event: FormEvent) {
     event.preventDefault()
     const params = new URLSearchParams()
@@ -88,7 +103,7 @@ export function Home() {
             <p className="mt-5 max-w-xl text-lg font-bold sm:text-xl">
               Scholarships, exchanges, internships and more for students in India, all in one place.
             </p>
-            <form onSubmit={onSearch} className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row" role="search">
+            <form id="search" onSubmit={onSearch} className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row" role="search">
               <label className="sr-only" htmlFor="home-search">
                 Describe what you&apos;re looking for
               </label>
