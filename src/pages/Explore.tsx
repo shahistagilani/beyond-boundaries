@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { PageMeta } from '../components/PageMeta'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { fetchLookups, fetchOpportunities, searchOpportunities, type Lookups, type Opportunity } from '../lib/api'
 
@@ -61,6 +62,11 @@ export function Explore() {
 
   return (
     <>
+      <PageMeta
+        title="Explore opportunities"
+        description="Search and filter scholarships, exchanges, internships and more for students in India."
+        path="/explore"
+      />
       <section className="border-b-[3px] border-ink bg-lilac">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="stamp">Explore</p>

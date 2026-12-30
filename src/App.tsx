@@ -7,6 +7,7 @@ import { AdminOpportunity } from './pages/AdminOpportunity'
 import { Detail } from './pages/Detail'
 import { Explore } from './pages/Explore'
 import { Home } from './pages/Home'
+import { NotFound } from './pages/NotFound'
 import { Submit } from './pages/Submit'
 
 export default function App() {
@@ -23,7 +24,7 @@ export default function App() {
         <Route path="/admin/new" element={<AdminOpportunity />} />
         <Route path="/admin/opportunities/:id" element={<AdminOpportunity />} />
         <Route path="/saved" element={<Navigate to="/explore" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )
