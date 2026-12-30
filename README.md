@@ -110,7 +110,7 @@ Admin (`Authorization: Bearer <jwt or ADMIN_API_TOKEN>`). Humans sign in at `/ad
 - lookup CRUD under `/api/v1/admin/lookups/{table}`
 - `POST /api/v1/admin/reindex`
 
-MCP tools are at `/api/mcp`. See `docs/mcp/README.md`. Humans manage listings at `/admin`.
+MCP tools are at `/api/mcp`. See `docs/mcp/README.md`. Humans manage listings at `/admin`. The admin agent chat is at `/admin/agent`. See `docs/agent/README.md`.
 
 Example:
 
@@ -136,6 +136,8 @@ curl -X POST "$SITE/api/v1/admin/opportunities" \
 | `AI_GATEWAY_API_KEY` | Optional AI Gateway key |
 | `VERCEL_OIDC_TOKEN` | Used automatically on Vercel if no gateway key is set |
 | `EMBEDDING_MODEL` | Defaults to `openai/text-embedding-3-small` |
+| `AGENT_MODEL` | Admin agent model. Defaults to `google/gemini-2.5-flash` |
+| `LANGSMITH_API_KEY` | Optional LangSmith tracing for the admin agent |
 
 The API uses the pooled URL, `NullPool`, and disables prepared-statement caching for PgBouncer.
 

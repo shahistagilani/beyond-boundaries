@@ -41,6 +41,7 @@ def _ensure_test_database() -> None:
     test_engine = create_engine(os.environ["DATABASE_URL"])
     with test_engine.connect() as connection:
         connection.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+        connection.execute(text("DROP SCHEMA IF EXISTS langgraph CASCADE"))
         connection.execute(text("CREATE SCHEMA public"))
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS pgcrypto"))
@@ -56,6 +57,10 @@ def prepared_database() -> Generator[None, None, None]:
     config = Config(os.path.join(API_ROOT, "alembic.ini"))
     config.set_main_option("script_location", os.path.join(API_ROOT, "alembic"))
     command.upgrade(config, "head")
+    from beyond_api.agent.checkpointer import reset_setup_flag, setup_checkpointer
+
+    reset_setup_flag()
+    setup_checkpointer()
     session = get_session_factory()()
     try:
         seed_all(session)

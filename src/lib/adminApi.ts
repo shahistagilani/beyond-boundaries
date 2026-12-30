@@ -1,6 +1,11 @@
 import { getAdminJwt } from '../auth'
 import type { Lookups, Opportunity, OpportunityList } from './api'
 
+export type DuplicateMatch = Opportunity & {
+  match_reasons?: string[]
+  match_score?: number
+}
+
 async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getAdminJwt()
   if (!token) throw new Error('Sign in to continue.')
@@ -17,8 +22,22 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await response.json()) as T
 }
 
-export function fetchAdminOpportunities() {
-  return adminFetch<OpportunityList>('/admin/opportunities?page_size=200&include_expired=true')
+export function fetchAdminOpportunities(status?: string) {
+  const params = new URLSearchParams({
+    page_size: '200',
+    include_expired: 'true',
+    sort: 'created',
+  })
+  if (status) params.set('status', status)
+  return adminFetch<OpportunityList>(`/admin/opportunities?${params.toString()}`)
+}
+
+export function fetchAdminOpportunity(id: string) {
+  return adminFetch<Opportunity>(`/admin/opportunities/${id}`)
+}
+
+export function fetchAdminDuplicates(id: string) {
+  return adminFetch<{ items: DuplicateMatch[] }>(`/admin/opportunities/${id}/duplicates`)
 }
 
 export function fetchAdminLookups() {
@@ -42,6 +61,20 @@ export function updateAdminOpportunity(id: string, payload: Record<string, unkno
   })
 }
 
+export function approveAdminOpportunity(id: string) {
+  return adminFetch<Opportunity>(`/admin/opportunities/${id}/approve`, { method: 'POST' })
+}
+
 export function deleteAdminOpportunity(id: string) {
   return adminFetch<Opportunity>(`/admin/opportunities/${id}`, { method: 'DELETE' })
+}
+
+export function uploadAdminImage(id: string, file: File, imageAlt: string) {
+  const body = new FormData()
+  body.set('file', file)
+  if (imageAlt) body.set('image_alt', imageAlt)
+  return adminFetch<{ image_url: string; image_alt: string | null }>(`/admin/opportunities/${id}/image`, {
+    method: 'POST',
+    body,
+  })
 }

@@ -57,13 +57,19 @@ def resolve_admin_token(token: str) -> AdminIdentity:
     return AdminIdentity(actor=email or str(payload.get("sub") or "admin"), email=email or None, source="neon")
 
 
-def require_admin(
+def require_admin_identity(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-) -> str:
+) -> AdminIdentity:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Admin endpoints require a Neon Auth JWT or the service ADMIN_API_TOKEN.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return resolve_admin_token(credentials.credentials).actor
+    return resolve_admin_token(credentials.credentials)
+
+
+def require_admin(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> str:
+    return require_admin_identity(credentials).actor

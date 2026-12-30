@@ -18,6 +18,43 @@ ALLOWED_TYPES = {
 MAX_BYTES = 4 * 1024 * 1024
 
 
+async def upload_bytes(pathname: str, data: bytes, content_type: str) -> str:
+    settings = get_settings()
+    token = settings.blob_read_write_token
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="BLOB_READ_WRITE_TOKEN is not configured.",
+        )
+    try:
+        response = httpx.put(
+            f"https://blob.vercel-storage.com/{pathname}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "x-content-type": content_type,
+                "x-add-random-suffix": "0",
+                "x-allow-overwrite": "1",
+            },
+            content=data,
+            timeout=30.0,
+        )
+        response.raise_for_status()
+        url = response.json().get("url")
+        if not url:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Vercel Blob did not return a URL.",
+            )
+        return str(url)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not upload the image to Vercel Blob.",
+        ) from exc
+
+
 async def upload_opportunity_image(opportunity_id: uuid.UUID, file: UploadFile) -> str:
     settings = get_settings()
     token = settings.blob_read_write_token

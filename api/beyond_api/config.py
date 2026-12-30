@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     neon_auth_base_url: str | None = Field(default=None, alias="NEON_AUTH_BASE_URL")
     neon_auth_jwks_url: str | None = Field(default=None, alias="NEON_AUTH_JWKS_URL")
     admin_emails: str | None = Field(default=None, alias="ADMIN_EMAILS")
+    agent_model: str = Field(default="google/gemini-2.5-flash", alias="AGENT_MODEL")
+    langsmith_api_key: str | None = Field(default=None, alias="LANGSMITH_API_KEY")
 
     def sqlalchemy_url(self, *, pooled: bool = True) -> str:
         raw = self.database_url if pooled else (self.database_url_unpooled or self.database_url)
