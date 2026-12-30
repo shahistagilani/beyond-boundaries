@@ -79,8 +79,79 @@ def test_search_rate_limit_uses_shared_store(client, db_session):
     assert stored
     assert all(row.client_key != "203.0.113.40" for row in stored)
     assert hash_client_key("203.0.113.40") in {row.client_key for row in stored}
+    assert hash_client_key("203.0.113.40") == hash_client_key("203.0.113.99")
     assert any(row.hit_count >= 31 for row in stored)
     reset_rate_limits()
+
+
+def test_search_rate_limit_groups_rotating_addresses_in_one_network(client):
+    reset_rate_limits()
+    _wait_for_fresh_window()
+    last = None
+    for index in range(31):
+        last = client.get(
+            "/api/v1/opportunities/search",
+            params={"q": "scholarship"},
+            headers={"X-Real-IP": f"198.51.100.{index + 1}", "X-Forwarded-For": f"203.0.113.{index + 1}"},
+        )
+    assert last is not None
+    assert last.status_code == 429
+    assert last.headers["retry-after"].isdigit()
+    assert last.headers["x-ratelimit-remaining"] == "0"
+    reset_rate_limits()
+
+
+def test_search_embeds_before_borrowing_a_database_connection(db_session, monkeypatch):
+    from beyond_api.db import get_engine
+    from beyond_api.queries import public_filters, search_opportunities
+
+    checked_out_before = get_engine().pool.checkedout()
+
+    def fake_embed(_query: str):
+        assert get_engine().pool.checkedout() == checked_out_before
+        return None
+
+    monkeypatch.setattr("beyond_api.queries.embeddings_configured", lambda: True)
+    monkeypatch.setattr("beyond_api.queries.embed_query", fake_embed)
+    rows, total, ranking = search_opportunities(
+        db_session,
+        public_filters(),
+        "scholarship",
+        page=1,
+        page_size=1,
+    )
+    assert ranking == "full_text"
+    assert total >= 1
+    assert rows
+
+
+def test_concurrent_search_returns_before_the_old_pool_timeout(client, monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    def slow_embed(_query: str):
+        time.sleep(0.4)
+        return None
+
+    monkeypatch.setattr("beyond_api.queries.embeddings_configured", lambda: True)
+    monkeypatch.setattr("beyond_api.queries.embed_query", slow_embed)
+
+    def one(index: int):
+        started = time.perf_counter()
+        response = client.get(
+            "/api/v1/opportunities/search",
+            params={"q": f"concurrent{index}", "page_size": 1},
+            headers={"X-Real-IP": f"192.0.2.{index + 1}"},
+        )
+        return response.status_code, time.perf_counter() - started
+
+    started = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(one, range(8)))
+    elapsed = time.perf_counter() - started
+    assert all(status == 200 for status, _duration in results)
+    assert elapsed < 8
+    assert max(duration for _status, duration in results) < 8
 
 
 def test_admin_agent_rate_limit_uses_shared_store(client):

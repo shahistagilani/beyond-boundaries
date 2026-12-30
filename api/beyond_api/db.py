@@ -24,9 +24,10 @@ def get_engine() -> Engine:
         _engine = create_engine(
             settings.sqlalchemy_url(pooled=True),
             poolclass=QueuePool,
-            pool_size=2,
-            max_overflow=2,
+            pool_size=4,
+            max_overflow=4,
             pool_recycle=280,
+            pool_timeout=5,
             pool_pre_ping=False,
             connect_args={"prepare_threshold": None},
         )
