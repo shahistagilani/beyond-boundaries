@@ -75,9 +75,15 @@ async def add_timing_and_cache(request: Request, call_next):
     if path.startswith("/api/v1/admin") or path.startswith("/api/mcp"):
         response.headers["Cache-Control"] = "no-store"
     elif request.method == "GET" and path == "/api/v1/lookups":
-        response.headers["Cache-Control"] = "public, s-maxage=3600, stale-while-revalidate=86400"
+        cache = "public, s-maxage=3600, stale-while-revalidate=86400"
+        response.headers["Cache-Control"] = cache
+        response.headers["CDN-Cache-Control"] = cache
+        response.headers["Vercel-CDN-Cache-Control"] = cache
     elif request.method == "GET" and path.startswith("/api/v1/opportunities"):
-        response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=86400"
+        cache = "public, s-maxage=60, stale-while-revalidate=86400"
+        response.headers["Cache-Control"] = cache
+        response.headers["CDN-Cache-Control"] = cache
+        response.headers["Vercel-CDN-Cache-Control"] = cache
     return response
 
 
