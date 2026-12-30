@@ -14,7 +14,7 @@ from beyond_api.mcp_asgi import EnsureMcpSlash
 from beyond_api.mcp_server import mcp
 from beyond_api.oidc import reset_request_oidc_token, set_request_oidc_token
 from beyond_api.queries import list_opportunities, public_filters
-from beyond_api.rate_limit import enforce_rate_limit
+from beyond_api.rate_limit import RateLimitExceeded, enforce_rate_limit
 from beyond_api.routers import admin, lookups, opportunities
 from beyond_api.schemas import HealthResponse
 from beyond_api.timing import server_timing_header, start_request_timing, timed
@@ -47,7 +47,7 @@ fastapi_app.add_middleware(
     allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app|http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
-    expose_headers=["Server-Timing"],
+    expose_headers=["Server-Timing", "Retry-After"],
 )
 
 
@@ -68,11 +68,12 @@ async def add_timing_and_cache(request: Request, call_next):
     path = request.url.path
     try:
         enforce_rate_limit(request)
-    except Exception as exc:
-        status_code = getattr(exc, "status_code", None)
-        if status_code == 429:
-            return JSONResponse(status_code=429, content={"detail": "Too many requests. Wait a minute and try again."})
-        raise
+    except RateLimitExceeded as exc:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests. Wait a minute and try again."},
+            headers={"Retry-After": str(exc.retry_after)},
+        )
     if path.startswith("/api/v1/admin/agent") and not getattr(fastapi_app.state, "agent_loaded", False):
         from beyond_api.agent.router import router as agent_router
 
