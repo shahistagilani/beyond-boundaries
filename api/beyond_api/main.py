@@ -47,7 +47,7 @@ fastapi_app.add_middleware(
     allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app|http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
-    expose_headers=["Server-Timing", "Retry-After"],
+    expose_headers=["Server-Timing", "Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"],
 )
 
 
@@ -66,13 +66,18 @@ async def add_timing_and_cache(request: Request, call_next):
     start_request_timing()
     started = time.perf_counter()
     path = request.url.path
+    limit_status = None
     try:
-        enforce_rate_limit(request)
+        limit_status = enforce_rate_limit(request)
     except RateLimitExceeded as exc:
         return JSONResponse(
             status_code=429,
             content={"detail": "Too many requests. Wait a minute and try again."},
-            headers={"Retry-After": str(exc.retry_after)},
+            headers={
+                "Retry-After": str(exc.retry_after),
+                "X-RateLimit-Limit": str(exc.limit),
+                "X-RateLimit-Remaining": "0",
+            },
         )
     if path.startswith("/api/v1/admin/agent") and not getattr(fastapi_app.state, "agent_loaded", False):
         from beyond_api.agent.router import router as agent_router
@@ -95,6 +100,9 @@ async def add_timing_and_cache(request: Request, call_next):
         response.headers["Cache-Control"] = cache
         response.headers["CDN-Cache-Control"] = cache
         response.headers["Vercel-CDN-Cache-Control"] = cache
+    if limit_status is not None:
+        response.headers["X-RateLimit-Limit"] = str(limit_status.limit)
+        response.headers["X-RateLimit-Remaining"] = str(limit_status.remaining)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"

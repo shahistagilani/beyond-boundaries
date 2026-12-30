@@ -123,10 +123,12 @@ def search_opportunities(
     page: int,
     page_size: int,
 ) -> tuple[list[Opportunity], int, str]:
+    ranking = "full_text"
+    # Embed before the first query so the pooled connection is not held during
+    # the AI Gateway round trip. Holding it exhausted the pool under concurrency.
+    query_vector = embed_query(query) if embeddings_configured() else None
     base = apply_filters(select(Opportunity).options(*opportunity_load_options()), session, filters)
     count_base = apply_filters(select(func.count()).select_from(Opportunity), session, filters)
-
-    ranking = "full_text"
     if embeddings_configured():
         missing = session.scalar(
             apply_filters(
@@ -138,7 +140,6 @@ def search_opportunities(
         if missing:
             backfill_missing_embeddings(session, limit=20)
 
-    query_vector = embed_query(query) if embeddings_configured() else None
     ts_query = func.websearch_to_tsquery("english", query)
     keyword_rank = func.ts_rank(Opportunity.search_vector, ts_query)
     text_match = _text_match(query, ts_query)
