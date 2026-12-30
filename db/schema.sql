@@ -906,6 +906,12 @@ CREATE INDEX IF NOT EXISTS ix_opportunities_status_id ON public.opportunities US
 CREATE INDEX IF NOT EXISTS ix_rate_limits_window_start ON public.rate_limits USING btree (window_start);
 
 --
+-- Name: uq_opportunities_official_url_normalized; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_opportunities_official_url_normalized ON public.opportunities USING btree (official_url_normalized) WHERE ((official_url_normalized IS NOT NULL) AND (official_url_normalized <> 'scholarships.gov.in'::text));
+
+--
 -- Name: opportunities opportunities_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 

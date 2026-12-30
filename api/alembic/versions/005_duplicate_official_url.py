@@ -1,4 +1,4 @@
-"""Store a normalised official URL and uniquely index it when the catalogue is clean.
+"""Store a normalised official URL and uniquely index it, except shared portal home pages.
 
 Revision ID: 005_duplicate_official_url
 Revises: 004_rate_limits
@@ -70,23 +70,10 @@ def upgrade() -> None:
     )
     op.execute(
         """
-        DO $$
-        BEGIN
-            IF EXISTS (SELECT 1 FROM opportunities)
-               AND NOT EXISTS (
-                SELECT 1
-                FROM opportunities
-                WHERE official_url_normalized IS NOT NULL
-                GROUP BY official_url_normalized
-                HAVING count(*) > 1
-            ) THEN
-                CREATE UNIQUE INDEX IF NOT EXISTS uq_opportunities_official_url_normalized
-                ON opportunities (official_url_normalized)
-                WHERE official_url_normalized IS NOT NULL;
-            ELSE
-                RAISE NOTICE 'Skipping unique official URL index because normalised collisions already exist.';
-            END IF;
-        END $$;
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_opportunities_official_url_normalized
+        ON opportunities (official_url_normalized)
+        WHERE official_url_normalized IS NOT NULL
+          AND official_url_normalized NOT IN ('scholarships.gov.in');
         """
     )
 

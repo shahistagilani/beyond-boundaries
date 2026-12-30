@@ -21,6 +21,9 @@ from beyond_api.serialize import serialize_opportunity
 
 _STOPWORDS = {"the", "and", "for", "with", "from", "india", "program", "programme", "a", "an", "of", "to", "in"}
 _TRACKING_PARAMS = {"gclid", "fbclid", "mc_cid", "mc_eid", "igshid"}
+# Shared portal home pages. A match on these URLs alone is not a duplicate.
+# Keep this list in sync with the unique-index predicate in migration 005.
+SHARED_PORTAL_URLS = frozenset({"scholarships.gov.in"})
 
 
 def load_opportunity(session: Session, opportunity_id: UUID) -> Opportunity:
@@ -171,7 +174,11 @@ def duplicate_reason(
     row: Opportunity,
 ) -> str | None:
     wanted_official = normalize_url(official_url)
-    if wanted_official and wanted_official == normalize_url(row.official_url):
+    if (
+        wanted_official
+        and wanted_official not in SHARED_PORTAL_URLS
+        and wanted_official == normalize_url(row.official_url)
+    ):
         return "official_url"
     if (
         normalize_label(title)
@@ -259,8 +266,8 @@ def assert_no_duplicate(
     if match is None:
         return
     row, reason = match
-    # Two catalogue rows already share a portal URL. An edit that leaves that
-    # URL unchanged should not freeze the existing entry.
+    # Portal home pages can be shared. An edit that leaves such a URL unchanged
+    # should not freeze the existing entry if an older official_url match remains.
     if (
         previous_official_url
         and reason == "official_url"

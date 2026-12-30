@@ -77,6 +77,52 @@ def test_admin_update_blocks_duplicate_title_and_organiser(client, admin_headers
     _archive(client, admin_headers, second.json()["id"])
 
 
+def test_portal_url_with_different_titles_is_allowed(client, admin_headers):
+    first = _create(
+        client,
+        admin_headers,
+        slug="test-portal-csss",
+        title="TEST-Portal Scheme Alpha",
+        official_url="https://scholarships.gov.in/",
+        offered_by="TEST Ministry Alpha",
+    )
+    second = _create(
+        client,
+        admin_headers,
+        slug="test-portal-yasasvi",
+        title="TEST-Portal Scheme Beta",
+        official_url="https://www.scholarships.gov.in",
+        offered_by="TEST Ministry Beta",
+    )
+    assert first.status_code == 201, first.text
+    assert second.status_code == 201, second.text
+    _archive(client, admin_headers, first.json()["id"])
+    _archive(client, admin_headers, second.json()["id"])
+
+
+def test_portal_url_still_blocks_same_title_and_organiser(client, admin_headers):
+    first = _create(
+        client,
+        admin_headers,
+        slug="test-portal-same-one",
+        title="TEST-Portal Same Scheme",
+        official_url="https://scholarships.gov.in/",
+        offered_by="TEST Portal Ministry",
+    )
+    assert first.status_code == 201, first.text
+    second = _create(
+        client,
+        admin_headers,
+        slug="test-portal-same-two",
+        title="TEST-Portal Same Scheme",
+        official_url="https://scholarships.gov.in/",
+        offered_by="TEST Portal Ministry",
+    )
+    assert second.status_code == 409, second.text
+    assert second.json()["detail"]["reason"] == "title_and_organiser"
+    _archive(client, admin_headers, first.json()["id"])
+
+
 def test_related_programmes_with_different_urls_are_allowed(client, admin_headers):
     first = _create(
         client,
