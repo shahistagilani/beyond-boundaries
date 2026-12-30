@@ -77,8 +77,35 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
+let lookupsMemory: Lookups | null = null
+let lookupsInflight: Promise<Lookups> | null = null
+
 export function fetchLookups() {
-  return getJson<Lookups>('/lookups')
+  if (lookupsMemory) return Promise.resolve(lookupsMemory)
+  const cached = sessionStorage.getItem('beyond-lookups')
+  if (cached) {
+    lookupsMemory = JSON.parse(cached) as Lookups
+    return Promise.resolve(lookupsMemory)
+  }
+  if (!lookupsInflight) {
+    lookupsInflight = getJson<Lookups>('/lookups')
+      .then((lookups) => {
+        lookupsMemory = lookups
+        sessionStorage.setItem('beyond-lookups', JSON.stringify(lookups))
+        return lookups
+      })
+      .finally(() => {
+        lookupsInflight = null
+      })
+  }
+  return lookupsInflight
+}
+
+const detailCache = new Map<string, Promise<Opportunity | null>>()
+
+export function prefetchOpportunity(slug: string) {
+  if (!detailCache.has(slug)) detailCache.set(slug, fetchOpportunity(slug))
+  return detailCache.get(slug)!
 }
 
 export function fetchOpportunities(params: URLSearchParams) {
@@ -91,8 +118,13 @@ export function searchOpportunities(params: URLSearchParams) {
 }
 
 export async function fetchOpportunity(slug: string) {
-  const response = await fetch(`${API_BASE}/opportunities/${encodeURIComponent(slug)}`)
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
-  return (await response.json()) as Opportunity
+  const pending = detailCache.get(slug)
+  if (pending) return pending
+  const request = fetch(`${API_BASE}/opportunities/${encodeURIComponent(slug)}`).then(async (response) => {
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+    return (await response.json()) as Opportunity
+  })
+  detailCache.set(slug, request)
+  return request
 }

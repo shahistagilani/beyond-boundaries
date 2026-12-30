@@ -10,6 +10,7 @@
       "root": "api",
       "framework": "fastapi",
       "entrypoint": "index:app",
+      "regions": ["sin1"],
       "functions": {
         "**/*.py": { "maxDuration": 60 }
       }

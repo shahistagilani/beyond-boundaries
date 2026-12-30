@@ -155,7 +155,13 @@ export function Explore() {
 
         {error ? (
           <p className="sticker mt-6 p-6 font-semibold text-muted">{error}</p>
-        ) : results.length === 0 && !loading ? (
+        ) : loading ? (
+          <div className="mt-6 grid gap-5 md:grid-cols-2" aria-hidden="true">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="sticker h-56 animate-pulse p-5" />
+            ))}
+          </div>
+        ) : results.length === 0 ? (
           <p className="sticker mt-6 p-6 font-semibold text-muted">
             Nothing matches those filters. Clear a filter or try a broader search.
           </p>
