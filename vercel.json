@@ -10,7 +10,9 @@
       "root": "api",
       "framework": "fastapi",
       "entrypoint": "index:app",
-      "maxDuration": 60
+      "functions": {
+        "**/*.py": { "maxDuration": 60 }
+      }
     }
   },
   "rewrites": [
