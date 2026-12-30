@@ -28,6 +28,32 @@ def test_create_rejects_wrong_token(client):
     assert response.status_code == 401
 
 
+def test_published_list_can_sort_by_updated(client, admin_headers):
+    created = client.post(
+        "/api/v1/admin/opportunities",
+        headers=admin_headers,
+        json={
+            "slug": "updated-sort-draft",
+            "title": "Updated sort draft",
+            "category_code": "scholarship",
+            "status_code": "draft",
+            "official_url": "https://example.com/updated-sort",
+        },
+    )
+    assert created.status_code == 201, created.text
+    approved = client.post(
+        f"/api/v1/admin/opportunities/{created.json()['id']}/approve",
+        headers=admin_headers,
+    )
+    assert approved.status_code == 200, approved.text
+    listed = client.get(
+        "/api/v1/admin/opportunities?status=published&sort=updated&page_size=5",
+        headers=admin_headers,
+    )
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["items"][0]["slug"] == "updated-sort-draft"
+
+
 def test_approve_publishes_and_verifies(client, admin_headers):
     created = client.post(
         "/api/v1/admin/opportunities",

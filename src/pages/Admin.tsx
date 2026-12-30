@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { authClient, getAdminJwt } from '../auth'
 import { fetchAdminDuplicates, fetchAdminOpportunities } from '../lib/adminApi'
+import { adminTabFromSearch, takeAdminBanner, type AdminBanner, type AdminTab } from '../lib/adminQueue'
 import type { Opportunity } from '../lib/api'
-
-type Tab = 'draft' | 'published' | 'archived'
 
 export function Admin() {
   const [email, setEmail] = useState('')
@@ -13,10 +12,13 @@ export function Admin() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authError, setAuthError] = useState('')
-  const [tab, setTab] = useState<Tab>('draft')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = adminTabFromSearch(searchParams.toString() ? `?${searchParams.toString()}` : '')
   const [items, setItems] = useState<Opportunity[]>([])
   const [duplicates, setDuplicates] = useState<Record<string, string[]>>({})
   const [message, setMessage] = useState('')
+  const [banner, setBanner] = useState<AdminBanner | null>(null)
+  const [listVersion, setListVersion] = useState(0)
 
   async function refreshSession() {
     const session = await authClient.getSession()
@@ -28,7 +30,12 @@ export function Admin() {
   }, [])
 
   useEffect(() => {
+    setBanner(takeAdminBanner())
+  }, [tab])
+
+  useEffect(() => {
     if (!userEmail) return
+    setItems([])
     fetchAdminOpportunities(tab)
       .then(async (list) => {
         setItems(list.items)
@@ -50,7 +57,7 @@ export function Admin() {
         setDuplicates(Object.fromEntries(entries))
       })
       .catch((error: Error) => setMessage(error.message))
-  }, [userEmail, tab])
+  }, [userEmail, tab, listVersion])
 
   async function onAuth(event: FormEvent) {
     event.preventDefault()
@@ -146,17 +153,34 @@ export function Admin() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        {(['draft', 'published', 'archived'] as Tab[]).map((value) => (
+        {(['draft', 'published', 'archived'] as AdminTab[]).map((value) => (
           <button
             key={value}
             className={tab === value ? 'btn-ink' : 'btn-ghost'}
             type="button"
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setSearchParams({ tab: value })
+              setListVersion((current) => current + 1)
+            }}
           >
             {value === 'draft' ? 'Drafts' : value === 'published' ? 'Published' : 'Archived'}
           </button>
         ))}
       </div>
+
+      {banner ? (
+        <p className="sticker mt-4 p-4 font-extrabold">
+          {banner.text}
+          {banner.href ? (
+            <>
+              {' '}
+              <Link className="underline" to={banner.href}>
+                {banner.linkLabel || 'View on site'}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       {message ? (
         <p className="mt-4 font-semibold text-accent-dark">
@@ -172,7 +196,7 @@ export function Admin() {
           <article key={item.id} className="sticker p-4">
             <p className="stamp">{item.status.label}</p>
             <h2 className="mt-2 font-display text-2xl font-extrabold">
-              <Link to={`/admin/opportunities/${item.id}`}>{item.title}</Link>
+              <Link to={`/admin/opportunities/${item.id}?tab=${tab}`}>{item.title}</Link>
             </h2>
             <p className="mt-1 text-sm font-bold text-muted">
               {item.offered_by || 'Organiser not set'} · {item.category.label} ·{' '}
@@ -186,7 +210,7 @@ export function Admin() {
               <p className="mt-2 font-extrabold text-accent-dark">Possible duplicate: {duplicates[item.id].join(', ')}</p>
             ) : null}
             <div className="mt-3">
-              <Link className="btn-ghost text-sm" to={`/admin/opportunities/${item.id}`}>
+              <Link className="btn-ghost text-sm" to={`/admin/opportunities/${item.id}?tab=${tab}`}>
                 Open
               </Link>
             </div>

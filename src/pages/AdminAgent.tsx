@@ -100,7 +100,7 @@ export function AdminAgent() {
     const draftId = pending?.draft?.id
     setMessages((current) => [...current, { role: 'admin', text: action === 'edit' ? 'Edit draft' : 'Save draft' }])
     await send({ action: 'save_draft', message: 'save draft' })
-    if (action === 'edit' && draftId) navigate(`/admin/opportunities/${draftId}`)
+    if (action === 'edit' && draftId) navigate(`/admin/opportunities/${draftId}?tab=draft`)
   }
 
   if (!ready) return <p className="px-4 py-12 font-semibold">Loading…</p>

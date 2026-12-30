@@ -77,7 +77,7 @@ def admin_list_opportunities(
     session: Session = Depends(get_db),
     page: int = Query(1, ge=1, description="1-based page number."),
     page_size: int = Query(50, ge=1, le=200, description="Items per page, maximum 200."),
-    sort: str = Query("deadline", description="Sort by deadline, title, or created."),
+    sort: str = Query("deadline", description="Sort by deadline, title, created, or updated."),
     status_code: str | None = Query(None, alias="status", description="Optional status lookup code."),
     include_expired: bool = Query(
         True,
@@ -86,8 +86,11 @@ def admin_list_opportunities(
     include_deleted: bool = Query(False, description="When true, include soft-deleted rows."),
     category: str | None = Query(None, description="Optional category lookup code."),
 ) -> OpportunityListResponse:
-    if sort not in {"deadline", "title", "created"}:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="sort must be deadline, title, or created.")
+    if sort not in {"deadline", "title", "created", "updated"}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="sort must be deadline, title, created, or updated.",
+        )
     rows, total = list_opportunities(
         session,
         OpportunityFilters(

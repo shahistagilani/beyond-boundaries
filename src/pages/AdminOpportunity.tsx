@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { authClient } from '../auth'
 import {
   approveAdminOpportunity,
@@ -11,6 +11,7 @@ import {
   uploadAdminImage,
   type DuplicateMatch,
 } from '../lib/adminApi'
+import { adminTabFromSearch, adminTabPath, rememberAdminBanner, type AdminTab } from '../lib/adminQueue'
 import type { Lookups, Opportunity } from '../lib/api'
 
 type FormState = {
@@ -192,8 +193,14 @@ export function AdminOpportunity() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [duplicates, setDuplicates] = useState<DuplicateMatch[]>([])
   const [file, setFile] = useState<File | null>(null)
+  const [searchParams] = useSearchParams()
   const [message, setMessage] = useState('')
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
+  const backTab: AdminTab =
+    form.status_code === 'published' || form.status_code === 'archived'
+      ? form.status_code
+      : adminTabFromSearch(`?${searchParams.toString()}`)
 
   useEffect(() => {
     authClient
@@ -232,6 +239,7 @@ export function AdminOpportunity() {
     event.preventDefault()
     setBusy(true)
     setMessage('')
+    setActionError('')
     try {
       const saved = await persist()
       setMessage('Saved.')
@@ -247,13 +255,18 @@ export function AdminOpportunity() {
   async function onApprove() {
     if (!id) return
     setBusy(true)
+    setActionError('')
     try {
       await persist()
       const approved = await approveAdminOpportunity(id)
-      setForm(fromOpportunity(approved))
-      setMessage('Approved and published.')
+      rememberAdminBanner({
+        text: `Published: ${approved.title}`,
+        href: `/opportunities/${approved.slug}`,
+        linkLabel: 'View on site',
+      })
+      navigate(adminTabPath('published'))
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Approve failed.')
+      setActionError(error instanceof Error ? error.message : 'Approve failed.')
     } finally {
       setBusy(false)
     }
@@ -262,12 +275,28 @@ export function AdminOpportunity() {
   async function onArchive() {
     if (!id) return
     setBusy(true)
+    setActionError('')
     try {
       const archived = await updateAdminOpportunity(id, { status_code: 'archived' })
-      setForm(fromOpportunity(archived))
-      setMessage('Archived.')
+      rememberAdminBanner({ text: `Archived: ${archived.title}` })
+      navigate(adminTabPath('archived'))
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Archive failed.')
+      setActionError(error instanceof Error ? error.message : 'Archive failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onUnpublish() {
+    if (!id) return
+    setBusy(true)
+    setActionError('')
+    try {
+      const draft = await updateAdminOpportunity(id, { status_code: 'draft', is_verified: false })
+      rememberAdminBanner({ text: `Moved back to draft: ${draft.title}` })
+      navigate(adminTabPath('draft'))
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unpublish failed.')
     } finally {
       setBusy(false)
     }
@@ -281,7 +310,7 @@ export function AdminOpportunity() {
       <p className="stamp">{isNew ? 'New opportunity' : 'Review'}</p>
       <h1 className="mt-3 font-display text-4xl font-extrabold">{isNew ? 'Enter a listing by hand' : form.title || 'Edit opportunity'}</h1>
       <p className="mt-2">
-        <Link className="font-extrabold underline" to="/admin">
+        <Link className="font-extrabold underline" to={adminTabPath(backTab)}>
           Back to the review queue
         </Link>
       </p>
@@ -375,17 +404,28 @@ export function AdminOpportunity() {
           <button className="btn-ink" type="submit" disabled={busy}>
             Save changes
           </button>
-          {!isNew ? (
+          {!isNew && form.status_code !== 'published' ? (
+            <button className="btn-sun" type="button" disabled={busy} onClick={onApprove}>
+              Approve & publish
+            </button>
+          ) : null}
+          {!isNew && form.status_code === 'published' ? (
             <>
-              <button className="btn-sun" type="button" disabled={busy} onClick={onApprove}>
-                Approve & publish
+              <button className="btn-sun" type="button" disabled={busy} onClick={onUnpublish}>
+                Unpublish (back to draft)
               </button>
-              <button className="btn-ghost" type="button" disabled={busy} onClick={onArchive}>
-                Archive / Reject
-              </button>
+              <Link className="btn-ghost" to={`/opportunities/${form.slug}`}>
+                View on site
+              </Link>
             </>
           ) : null}
+          {!isNew ? (
+            <button className="btn-ghost" type="button" disabled={busy} onClick={onArchive}>
+              Archive / Reject
+            </button>
+          ) : null}
         </div>
+        {actionError ? <p className="font-semibold text-accent-dark">{actionError}</p> : null}
       </form>
     </div>
   )

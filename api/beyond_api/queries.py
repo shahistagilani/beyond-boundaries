@@ -103,6 +103,8 @@ def list_opportunities(
         stmt = stmt.order_by(Opportunity.title.asc())
     elif sort == "created":
         stmt = stmt.order_by(Opportunity.created_at.desc(), Opportunity.title.asc())
+    elif sort == "updated":
+        stmt = stmt.order_by(Opportunity.updated_at.desc(), Opportunity.title.asc())
     else:
         stmt = stmt.order_by(
             Opportunity.application_deadline.asc().nulls_last(),
