@@ -85,7 +85,7 @@ export function Explore() {
           </label>
           <button
             type="button"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full border-[3px] border-ink bg-sun px-4 text-sm font-extrabold shadow-[4px_4px_0_#1a1430] md:hidden"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full border-[3px] border-ink bg-sun px-4 text-sm font-extrabold shadow-[4px_4px_0_#163583] md:hidden"
             aria-expanded={filtersOpen}
             aria-controls="explore-filters"
             onClick={() => setFiltersOpen((value) => !value)}

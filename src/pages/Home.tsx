@@ -71,7 +71,8 @@ export function Home() {
       <section className="relative overflow-hidden border-b-[3px] border-ink bg-coral">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-16">
           <div>
-            <p className="stamp">For students in India, ages 14 to 25</p>
+            <p className="text-sm font-extrabold tracking-[0.16em] text-ink uppercase">The world is your classroom</p>
+            <p className="stamp mt-3">For students in India, ages 14 to 25</p>
             <h1 className="mt-5 max-w-3xl font-display text-[2.6rem] leading-[0.95] font-extrabold tracking-tight sm:text-6xl">
               Find the opportunity that takes you beyond boundaries.
             </h1>
@@ -89,7 +90,7 @@ export function Home() {
                 placeholder="Describe what you're looking for"
                 className="field min-h-14 flex-1 rounded-full px-5 text-base"
               />
-              <button type="submit" className="btn-ink min-h-14 px-6 text-base">
+              <button type="submit" className="btn-accent min-h-14 px-6 text-base">
                 Search
               </button>
             </form>
@@ -169,7 +170,7 @@ export function Home() {
               ['2', 'Filter', 'Narrow by category, place, funding, or women-only programmes.'],
               ['3', 'Apply officially', 'Share what fits, then apply only on the organiser’s site.'],
             ].map(([n, title, body]) => (
-              <div key={n} className="rounded-[1.4rem] border-[3px] border-ink bg-card p-5 text-ink shadow-[6px_6px_0_#1a1430]">
+              <div key={n} className="rounded-[1.4rem] border-[3px] border-ink bg-card p-5 text-ink shadow-[6px_6px_0_#163583]">
                 <p className="font-display text-4xl font-extrabold text-accent">{n}</p>
                 <h2 className="mt-2 text-2xl font-extrabold">{title}</h2>
                 <p className="mt-2 font-semibold text-muted">{body}</p>
