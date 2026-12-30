@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import base64
 import time
+import uuid
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from sqlalchemy import text
 
 ORIGIN = "https://auth.example.test"
 
@@ -21,11 +23,14 @@ def _install_key(monkeypatch):
     jwk = {"kty": "OKP", "crv": "Ed25519", "kid": "test-key", "alg": "EdDSA", "x": _b64(public_bytes)}
     monkeypatch.setenv("NEON_AUTH_BASE_URL", f"{ORIGIN}/neondb/auth")
     monkeypatch.setenv("NEON_AUTH_JWKS_URL", f"{ORIGIN}/neondb/auth/.well-known/jwks.json")
+    monkeypatch.delenv("ADMIN_EMAILS", raising=False)
     from beyond_api.config import get_settings
     from beyond_api import neon_jwt
+    from beyond_api.auth import reset_auth_user_cache
 
     get_settings.cache_clear()
     neon_jwt.reset_jwks_cache()
+    reset_auth_user_cache()
     monkeypatch.setattr(neon_jwt, "fetch_jwks", lambda force=False: [jwk])
     return private_key
 
@@ -35,7 +40,7 @@ def _token(private_key, **claims):
     payload = {
         "sub": "user-1",
         "email": "admin@example.com",
-        "role": "admin",
+        "role": "authenticated",
         "banned": False,
         "iss": ORIGIN,
         "aud": ORIGIN,
@@ -46,9 +51,32 @@ def _token(private_key, **claims):
     return jwt.encode(payload, private_key, algorithm="EdDSA", headers={"kid": "test-key"})
 
 
-def test_admin_jwt_can_create(client, monkeypatch):
+def _upsert_user(user_id: str, email: str, role: str | None, banned: bool | None = False) -> None:
+    from beyond_api.db import get_session_factory
+
+    session = get_session_factory()()
+    try:
+        session.execute(
+            text(
+                '''
+                INSERT INTO neon_auth."user" (id, name, email, "emailVerified", role, banned)
+                VALUES (:id, :name, :email, true, :role, :banned)
+                ON CONFLICT (id) DO UPDATE
+                SET email = EXCLUDED.email, role = EXCLUDED.role, banned = EXCLUDED.banned
+                '''
+            ),
+            {"id": user_id, "name": email, "email": email, "role": role, "banned": banned},
+        )
+        session.commit()
+    finally:
+        session.close()
+
+
+def test_authenticated_jwt_with_db_admin_role_is_allowed(client, monkeypatch):
     private_key = _install_key(monkeypatch)
-    token = _token(private_key)
+    user_id = str(uuid.uuid4())
+    _upsert_user(user_id, "admin@example.com", "admin")
+    token = _token(private_key, sub=user_id, role="authenticated", email="admin@example.com")
     response = client.post(
         "/api/v1/admin/opportunities",
         headers={"Authorization": f"Bearer {token}"},
@@ -64,18 +92,24 @@ def test_admin_jwt_can_create(client, monkeypatch):
     assert response.json()["created_by"] == "admin@example.com"
 
 
-def test_non_admin_jwt_is_forbidden(client, monkeypatch):
+def test_db_role_user_is_forbidden(client, monkeypatch):
     private_key = _install_key(monkeypatch)
-    token = _token(private_key, role="authenticated", email="student@example.com")
+    user_id = str(uuid.uuid4())
+    _upsert_user(user_id, "student@example.com", "user")
+    token = _token(private_key, sub=user_id, role="authenticated", email="student@example.com")
     response = client.get("/api/v1/admin/opportunities", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 403
+    assert response.json()["detail"] == "Signed in, but this account is not an admin."
 
 
-def test_banned_jwt_is_rejected(client, monkeypatch):
+def test_banned_db_user_is_forbidden(client, monkeypatch):
     private_key = _install_key(monkeypatch)
-    token = _token(private_key, banned=True)
+    user_id = str(uuid.uuid4())
+    _upsert_user(user_id, "banned@example.com", "admin", banned=True)
+    token = _token(private_key, sub=user_id, role="authenticated", email="banned@example.com")
     response = client.get("/api/v1/admin/opportunities", headers={"Authorization": f"Bearer {token}"})
-    assert response.status_code == 401
+    assert response.status_code == 403
+    assert response.json()["detail"] == "This account is banned."
 
 
 def test_admin_emails_allowlist(client, monkeypatch):
@@ -84,7 +118,9 @@ def test_admin_emails_allowlist(client, monkeypatch):
     from beyond_api.config import get_settings
 
     get_settings.cache_clear()
-    token = _token(private_key, role="authenticated", email="owner@example.com")
+    user_id = str(uuid.uuid4())
+    _upsert_user(user_id, "owner@example.com", "user")
+    token = _token(private_key, sub=user_id, role="authenticated", email="owner@example.com")
     response = client.get("/api/v1/admin/opportunities", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 200
 

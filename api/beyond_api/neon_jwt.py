@@ -95,6 +95,4 @@ def verify_neon_token(token: str) -> dict[str, Any]:
         raise
     except Exception as exc:
         raise NeonTokenError("Invalid Neon Auth token.") from exc
-    if payload.get("banned") is True:
-        raise NeonTokenError("This account is banned.")
     return payload

@@ -22,7 +22,7 @@ Admin calls need a bearer token. Scripts and agents use the service token:
 -H "Authorization: Bearer $ADMIN_API_TOKEN"
 ```
 
-Humans sign in at `/admin`. The browser sends the Neon Auth JWT from `authClient.getSession()` as `Authorization: Bearer <jwt>`. A signed-in user is not an admin until Neon Auth role is `admin` or the email is listed in `ADMIN_EMAILS`.
+Humans sign in at `/admin`. The browser sends the Neon Auth JWT from `authClient.getSession()` as `Authorization: Bearer <jwt>`. After the token is verified, admin access comes from `neon_auth."user".role` for that `sub`. The JWT `role` claim is not enough. `ADMIN_EMAILS` remains an optional override.
 
 ## Public reads
 
