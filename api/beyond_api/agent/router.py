@@ -100,6 +100,9 @@ async def upload_photo(
     data = await file.read()
     if not data or len(data) > MAX_BYTES:
         raise HTTPException(status_code=400, detail="Images must be 4 MB or smaller.")
+    from beyond_api.blob import require_image_bytes
+
+    content_type = require_image_bytes(data, content_type)
     pathname = f"agent-posters/{uuid.uuid4().hex}{ALLOWED_TYPES[content_type]}"
     url = await upload_bytes(pathname, data, content_type)
     return {"image_url": url, "owner": _owner(identity)}
@@ -120,6 +123,9 @@ async def chat_with_photo(
         data = await file.read()
         if content_type not in ALLOWED_TYPES or not data or len(data) > MAX_BYTES:
             raise HTTPException(status_code=400, detail="Upload a JPEG, PNG, WebP, or GIF image up to 4 MB.")
+        from beyond_api.blob import require_image_bytes
+
+        content_type = require_image_bytes(data, content_type)
         image_data_url = f"data:{content_type};base64,{base64.b64encode(data).decode()}"
         try:
             pathname = f"agent-posters/{uuid.uuid4().hex}{ALLOWED_TYPES[content_type]}"

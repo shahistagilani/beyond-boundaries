@@ -161,8 +161,12 @@ def extract(state: AgentState) -> AgentState:
         messages.append({"role": "user", "content": user_content})
     try:
         extracted = complete_json(messages)
-    except ModelUnavailable as exc:
-        return {"error": str(exc), "reply": str(exc), "intent": "error"}
+    except ModelUnavailable:
+        return {
+            "error": "The extraction model is unavailable.",
+            "reply": "The extraction model is unavailable. Try again in a moment.",
+            "intent": "error",
+        }
     except Exception:
         return {
             "error": "Could not extract opportunity fields.",
@@ -173,6 +177,7 @@ def extract(state: AgentState) -> AgentState:
     extracted["title"] = title
     extracted["slug"] = str(extracted.get("slug") or _slugify(title))
     extracted["status_code"] = "draft"
+    extracted["is_verified"] = False
     extracted["category_code"] = extracted.get("category_code") or LOOKUP_DEFAULTS["category_code"]
     extracted["official_url"] = extracted.get("official_url") or state.get("source_url") or "https://example.com"
     if state.get("image_url") and not extracted.get("image_url"):
@@ -204,6 +209,7 @@ def create_draft(state: AgentState) -> AgentState:
         return {}
     extracted = dict(state.get("extracted") or {})
     extracted["status_code"] = "draft"
+    extracted["is_verified"] = False
     session = _session()
     dropped: list[str] = []
     try:
@@ -212,7 +218,11 @@ def create_draft(state: AgentState) -> AgentState:
         row = create_opportunity_row(session, payload, state.get("actor") or "admin")
         draft = serialize_opportunity(row).model_dump(mode="json")
     except Exception as exc:
-        return {"error": str(exc), "reply": f"Could not save the draft: {exc}", "intent": "error"}
+        return {
+            "error": "Could not save the draft.",
+            "reply": "Could not save the draft. Check the extracted fields and try again.",
+            "intent": "error",
+        }
     finally:
         session.close()
     result: AgentState = {"draft": draft, "dropped_fields": dropped}
