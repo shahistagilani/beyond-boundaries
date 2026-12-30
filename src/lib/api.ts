@@ -108,6 +108,24 @@ export function prefetchOpportunity(slug: string) {
   return detailCache.get(slug)!
 }
 
+export type BrowseCount = {
+  code: string
+  label: string
+  count: number
+}
+
+export type BrowseCounts = {
+  kind: BrowseCount[]
+  mode: BrowseCount[]
+  funding: BrowseCount[]
+  who: BrowseCount[]
+  deadline: BrowseCount[]
+}
+
+export function fetchBrowseCounts() {
+  return getJson<BrowseCounts>('/opportunities/counts')
+}
+
 export function fetchOpportunities(params: URLSearchParams) {
   const query = params.toString()
   return getJson<OpportunityList>(`/opportunities${query ? `?${query}` : ''}`)

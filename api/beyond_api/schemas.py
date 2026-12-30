@@ -181,6 +181,20 @@ class OpportunityPublicSearchResponse(OpportunityPublicListResponse):
     ranking: str = Field(description="hybrid when embeddings and keyword rank were combined, otherwise full_text.")
 
 
+class BrowseCount(BaseModel):
+    code: str = Field(description="Filter value to put in the Explore URL.")
+    label: str = Field(description="Chip label shown on the Explore landing page.")
+    count: int = Field(description="Number of active published opportunities in this chip.")
+
+
+class BrowseCountsResponse(BaseModel):
+    kind: list[BrowseCount] = Field(description="Counts by category.")
+    mode: list[BrowseCount] = Field(description="Counts by location mode.")
+    funding: list[BrowseCount] = Field(description="Counts by funding group.")
+    who: list[BrowseCount] = Field(description="Counts by who the opportunity is for.")
+    deadline: list[BrowseCount] = Field(description="Counts by deadline window.")
+
+
 class OpportunityWrite(BaseModel):
     slug: str = Field(description="Unique URL slug.")
     title: str = Field(description="Public title.")
