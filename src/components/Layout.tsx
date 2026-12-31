@@ -104,6 +104,7 @@ export function Layout() {
             <NavLink to="/about">About</NavLink>
             <NavLink to="/submit">Submit an opportunity</NavLink>
             <NavLink to="/guide">Talk to the guide</NavLink>
+            <NavLink to="/privacy">Privacy</NavLink>
           </div>
         </div>
       </footer>

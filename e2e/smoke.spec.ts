@@ -39,6 +39,19 @@ test('about, submit, and guide pages load', async ({ page }) => {
   await expect(page.getByLabel('Ask the guide')).toBeDisabled()
 })
 
+test('privacy page loads directly and is linked from the footer', async ({ page }) => {
+  await page.goto('/privacy')
+  await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible()
+  await expect(page.getByText('Last updated: 31 December 2026')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Google API Services User Data Policy' })).toHaveAttribute(
+    'href',
+    'https://developers.google.com/terms/api-services-user-data-policy',
+  )
+  await expect(page).toHaveTitle(/Privacy/)
+  await page.goto('/admin')
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
+})
+
 test('public pages show the fact strip and hand-drawn touches', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.fact-strip')).toContainText('Free to use · No sign-up · Official links only · Nothing about you is stored')
@@ -80,6 +93,7 @@ test('header nav is About, Explore, and Talk to the guide', async ({ page }) => 
   await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Talk to the guide' })).toBeVisible()
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Submit an opportunity' })).toBeVisible()
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Talk to the guide' })).toBeVisible()
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' })).toBeVisible()
 })
 
 test('admin sign-in is shown when signed out', async ({ page }) => {
