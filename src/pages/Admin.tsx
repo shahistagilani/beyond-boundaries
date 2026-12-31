@@ -1,15 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { authClient, getAdminJwt } from '../auth'
+import { authClient } from '../auth'
 import { fetchAdminDuplicates, fetchAdminOpportunities } from '../lib/adminApi'
 import { adminTabFromSearch, takeAdminBanner, type AdminBanner, type AdminTab } from '../lib/adminQueue'
 import type { Opportunity } from '../lib/api'
 
 export function Admin() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [name, setName] = useState('')
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authError, setAuthError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
@@ -62,26 +58,15 @@ export function Admin() {
       .finally(() => setListLoading(false))
   }, [userEmail, tab, listVersion])
 
-  async function onAuth(event: FormEvent) {
-    event.preventDefault()
-    setAuthError('')
-    const result =
-      mode === 'signup'
-        ? await authClient.signUp.email({ email, password, name: name || email.split('@')[0] || 'Admin' })
-        : await authClient.signIn.email({ email, password })
-    if (result.error) {
-      setAuthError(result.error.message || 'Could not sign in.')
-      return
-    }
-    await refreshSession()
-    await getAdminJwt()
-  }
-
   async function onGoogle() {
-    await authClient.signIn.social({
+    setAuthError('')
+    const result = await authClient.signIn.social({
       provider: 'google',
       callbackURL: `${window.location.origin}/admin`,
     })
+    if (result.error) {
+      setAuthError(result.error.message || 'Could not sign in with Google.')
+    }
   }
 
   async function onSignOut() {
@@ -96,40 +81,14 @@ export function Admin() {
         <p className="stamp">Admin</p>
         <h1 className="mt-4 font-display text-4xl font-extrabold">Sign in to review the catalogue</h1>
         <p className="mt-3 font-semibold text-muted">
-          Signing in is not enough. An owner must make the account an admin in Neon Auth.
+          Admins sign in with Google. Signing in is not enough. An owner must make the account an admin in Neon Auth.
         </p>
-        <form onSubmit={onAuth} className="sticker mt-6 grid gap-3 p-5">
-          {mode === 'signup' ? (
-            <label className="grid gap-1 text-sm font-extrabold">
-              Name
-              <input className="field" value={name} onChange={(event) => setName(event.target.value)} />
-            </label>
-          ) : null}
-          <label className="grid gap-1 text-sm font-extrabold">
-            Email
-            <input className="field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          </label>
-          <label className="grid gap-1 text-sm font-extrabold">
-            Password
-            <input
-              className="field"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
+        <div className="sticker mt-6 grid gap-3 p-5">
           {authError ? <p className="font-semibold text-accent-dark">{authError}</p> : null}
-          <button className="btn-ink" type="submit">
-            {mode === 'signup' ? 'Create account' : 'Sign in'}
-          </button>
           <button className="btn-sun" type="button" onClick={onGoogle}>
             Continue with Google
           </button>
-          <button className="font-extrabold underline" type="button" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
-            {mode === 'signup' ? 'Have an account? Sign in' : 'Need an account? Sign up'}
-          </button>
-        </form>
+        </div>
       </div>
     )
   }

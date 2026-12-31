@@ -43,6 +43,8 @@ test('privacy page loads directly and is linked from the footer', async ({ page 
   await page.goto('/privacy')
   await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible()
   await expect(page.getByText('Last updated: 31 December 2026')).toBeVisible()
+  await expect(page.getByText('Administrators sign in only with Google, through Neon Auth.')).toBeVisible()
+  await expect(page.getByText(/email address and password/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Google API Services User Data Policy' })).toHaveAttribute(
     'href',
     'https://developers.google.com/terms/api-services-user-data-policy',
@@ -99,7 +101,12 @@ test('header nav is About, Explore, and Talk to the guide', async ({ page }) => 
 test('admin sign-in is shown when signed out', async ({ page }) => {
   await page.goto('/admin')
   await expect(page.getByRole('heading', { name: 'Sign in to review the catalogue' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Admins sign in with Google.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+  await expect(page.getByLabel('Email')).toHaveCount(0)
+  await expect(page.getByLabel('Password')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Need an account? Sign up' })).toHaveCount(0)
 })
 
 test('Drafty page keeps the review queue link and shows a mocked draft', async ({ page }) => {

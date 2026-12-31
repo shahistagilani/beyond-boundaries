@@ -99,7 +99,7 @@ Public:
 - `GET /api/v1/opportunities/{slug}`
 - `GET /api/v1/opportunities/search?q=...` — structured filters, then vector ranking; falls back to Postgres full-text search
 
-Admin (`Authorization: Bearer <jwt or ADMIN_API_TOKEN>`). Humans sign in at `/admin` with Neon Auth. The service token remains for scripts and MCP:
+Admin (`Authorization: Bearer <jwt or ADMIN_API_TOKEN>`). Humans sign in at `/admin` with Google through Neon Auth. The service token remains for scripts and MCP:
 
 
 
