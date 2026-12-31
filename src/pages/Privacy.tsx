@@ -48,7 +48,7 @@ export function Privacy() {
           <section>
             <h2 className="font-display text-2xl font-extrabold">Admin sign-in</h2>
             <p className="mt-3">
-              Google sign-in is only for site administrators. It is not offered to students or parents. Administrators can also sign in with an email address and password. Both paths go through Neon Auth.
+              Google sign-in is only for site administrators. It is not offered to students or parents. Administrators sign in only with Google, through Neon Auth.
             </p>
             <p className="mt-3">
               When an administrator continues with Google, the sign-in asks Google for the basic profile and email address. Neon Auth receives the administrator’s name, email address, and profile picture, and stores those account details with the admin role. Beyond Boundaries uses the email address and role only to sign in and to check that the account is an admin. The site does not sell this information, and it does not share it with advertisers.
