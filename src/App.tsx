@@ -7,6 +7,7 @@ import { Explore } from './pages/Explore'
 import { Guide } from './pages/Guide'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
+import { Privacy } from './pages/Privacy'
 import { Submit } from './pages/Submit'
 
 const Admin = lazy(() => import('./pages/Admin').then((module) => ({ default: module.Admin })))
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/guide" element={<Guide />} />
           <Route path="/opportunities/:id" element={<Detail />} />
           <Route path="/about" element={<About />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/submit" element={<Submit />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/agent" element={<AdminAgent />} />

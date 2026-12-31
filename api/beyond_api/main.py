@@ -169,7 +169,7 @@ def robots_txt() -> PlainTextResponse:
 def sitemap_xml() -> Response:
     session = get_session_factory()()
     try:
-        urls = ["/", "/explore", "/about", "/submit", "/guide"]
+        urls = ["/", "/explore", "/about", "/submit", "/guide", "/privacy"]
         page = 1
         while True:
             rows, total = list_opportunities(

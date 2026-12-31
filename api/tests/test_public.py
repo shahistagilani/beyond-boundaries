@@ -52,6 +52,7 @@ def test_sitemap_includes_guide(client):
     response = client.get("/sitemap.xml")
     assert response.status_code == 200
     assert "/guide" in response.text
+    assert "/privacy" in response.text
 
 
 def test_docs_are_exposed(client):
