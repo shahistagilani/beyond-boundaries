@@ -3,6 +3,7 @@ import { prefetchOpportunity, type Opportunity } from '../lib/api'
 import { deadlineState, formatDeadline } from '../lib/format'
 import { markExploreVisit } from '../lib/exploreReturn'
 import { ShareButton } from './ShareButton'
+import { VerifiedStamp } from './VerifiedStamp'
 
 type Props = {
   opportunity: Opportunity
@@ -18,7 +19,10 @@ export function OpportunityCard({ opportunity }: Props) {
       onFocus={() => prefetchOpportunity(opportunity.slug)}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="stamp">{opportunity.category.label}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="stamp">{opportunity.category.label}</p>
+          {opportunity.is_verified ? <VerifiedStamp verifiedAt={opportunity.last_verified_at} /> : null}
+        </div>
         <ShareButton
           title={opportunity.title}
           text={opportunity.summary ?? opportunity.title}

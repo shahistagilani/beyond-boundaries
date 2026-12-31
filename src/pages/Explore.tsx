@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { DoodleArrow, UnderlinedPhrase } from '../components/Doodles'
 import { GuidePanel } from '../components/GuidePanel'
 import { PageMeta } from '../components/PageMeta'
 import { OpportunityCard } from '../components/OpportunityCard'
@@ -76,7 +77,9 @@ function ExploreLanding() {
       <section className="border-b-[3px] border-ink bg-lilac">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
           <p className="stamp">Explore</p>
-          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Find an opportunity that fits you</h1>
+          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">
+            Find an opportunity that <UnderlinedPhrase>fits you</UnderlinedPhrase>
+          </h1>
           <p className="mt-4 max-w-2xl font-semibold">
             Browse by kind, how you take part, funding, who it is for, or when it closes. Each choice shows how many opportunities are open now.
           </p>
@@ -336,9 +339,10 @@ function ExploreResults() {
           </p>
           <Link
             to={q.trim() ? `/?q=${encodeURIComponent(q.trim())}#search` : '/#search'}
-            className="btn-ink mt-6 min-h-12 w-full px-5 sm:w-auto"
+            className="btn-ink mt-6 min-h-12 w-full gap-2 px-5 sm:w-auto"
           >
             Back to search
+            <DoodleArrow />
           </Link>
         </div>
       </section>

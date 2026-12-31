@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BooksArt, GlobeArt, HeroScene, Squiggle, StampArt } from '../components/Art'
+import { DoodleArrow, UnderlinedPhrase } from '../components/Doodles'
 import { OpportunityCard } from '../components/OpportunityCard'
 import { Reveal } from '../components/Reveal'
 import { PageMeta } from '../components/PageMeta'
@@ -98,7 +99,7 @@ export function Home() {
             <p className="text-sm font-extrabold tracking-[0.16em] text-ink uppercase">The world is your classroom</p>
             <p className="stamp mt-3">For students in India, ages 14 to 25</p>
             <h1 className="mt-5 max-w-3xl font-display text-[2.6rem] leading-[0.95] font-extrabold tracking-tight sm:text-6xl">
-              Find the opportunity that takes you beyond boundaries.
+              Find the opportunity that takes you <UnderlinedPhrase>beyond boundaries.</UnderlinedPhrase>
             </h1>
             <p className="mt-5 max-w-xl text-lg font-bold sm:text-xl">
               Scholarships, exchanges, internships and more for students in India, all in one place.
@@ -114,8 +115,9 @@ export function Home() {
                 placeholder="Try: scholarship for Class 12"
                 className="field min-h-14 flex-1 rounded-full px-5 text-base"
               />
-              <button type="submit" className="btn-accent min-h-14 px-6 text-base">
+              <button type="submit" className="btn-accent min-h-14 gap-2 px-6 text-base">
                 Search
+                <DoodleArrow nudge />
               </button>
             </form>
             {loadError ? (

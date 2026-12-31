@@ -1,6 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { DoodleArrow } from './Doodles'
 import { RichText } from './RichText'
 import { ShareButton } from './ShareButton'
+import { VerifiedStamp } from './VerifiedStamp'
 import type { Opportunity } from '../lib/api'
 import { cameFromExplore } from '../lib/exploreReturn'
 import { deadlineState, formatDeadline, formatVerified } from '../lib/format'
@@ -37,12 +39,7 @@ export function OpportunityDetailView({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="stamp">{opportunity.category.label}</p>
-                {opportunity.is_verified ? (
-                  <p className="fact-chip bg-mint">
-                    Verified
-                    {opportunity.last_verified_at ? ` · ${formatVerifiedShort(opportunity.last_verified_at)}` : ''}
-                  </p>
-                ) : null}
+                {opportunity.is_verified ? <VerifiedStamp verifiedAt={opportunity.last_verified_at} /> : null}
               </div>
               <h1 className="mt-3 font-display text-4xl leading-tight font-extrabold sm:text-5xl">{opportunity.title}</h1>
               {opportunity.offered_by ? <p className="mt-2 text-lg font-bold">{opportunity.offered_by}</p> : null}
@@ -70,9 +67,10 @@ export function OpportunityDetailView({
                   href={applyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-accent w-full text-sm sm:w-auto"
+                  className="btn-accent w-full gap-2 text-sm sm:w-auto"
                 >
                   Apply on the official site
+                  <DoodleArrow nudge />
                 </a>
                 <ShareButton
                   title={opportunity.title}
@@ -252,11 +250,3 @@ function formatDate(iso: string) {
   }).format(new Date(`${iso}T00:00:00`))
 }
 
-function formatVerifiedShort(iso: string) {
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata',
-  }).format(new Date(iso))
-}

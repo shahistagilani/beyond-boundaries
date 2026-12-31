@@ -361,6 +361,136 @@ footer :focus-visible {
   }
 }
 
+.doodle-underline {
+  position: relative;
+  white-space: nowrap;
+}
+
+h1:has(.doodle-underline) {
+  padding-bottom: 0.32em;
+}
+
+.doodle-underline-svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  width: 100%;
+  height: 0.34em;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--color-ink);
+}
+
+.doodle-underline-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: doodle-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.doodle-arrow {
+  display: inline-block;
+  width: 1.35rem;
+  height: 0.7rem;
+  flex: 0 0 auto;
+}
+
+.doodle-arrow-nudge {
+  animation: cta-nudge 0.42s ease-in-out 0.7s 2 both;
+}
+
+.doodle-tick {
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+}
+
+.verified-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  transform: rotate(-2.4deg);
+  border: 2.5px solid var(--color-ink);
+  border-radius: 0.55rem;
+  background: var(--color-mint);
+  color: var(--color-ink);
+  padding: 0.18rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+
+.fact-strip {
+  overflow: hidden;
+  border-bottom: 3px solid var(--color-ink);
+  background: var(--color-mint);
+  color: var(--color-ink);
+}
+
+.fact-strip:focus-visible {
+  outline-offset: -3px;
+}
+
+.fact-strip-marquee {
+  overflow: hidden;
+}
+
+.fact-strip-track {
+  display: flex;
+  width: max-content;
+  animation: fact-marquee 42s linear infinite;
+}
+
+.fact-strip:hover .fact-strip-track,
+.fact-strip:focus-within .fact-strip-track,
+.fact-strip:focus .fact-strip-track {
+  animation-play-state: paused;
+}
+
+.fact-strip-copy {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  padding: 0.45rem 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.fact-strip-copy span {
+  padding-right: 1.4rem;
+}
+
+@keyframes doodle-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cta-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes fact-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -378,8 +508,38 @@ footer :focus-visible {
   .logo-hero-pencil,
   .logo-hero-path,
   .logo-hero-city,
-  .logo-hero-shimmer {
+  .logo-hero-shimmer,
+  .doodle-underline-path,
+  .doodle-arrow-nudge,
+  .fact-strip-track {
     animation: none;
+  }
+
+  .doodle-underline-path {
+    stroke-dashoffset: 0;
+  }
+
+  .fact-strip-track {
+    width: 100%;
+    transform: none;
+    justify-content: center;
+  }
+
+  .fact-strip-copy {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .fact-strip-copy[aria-hidden='true'],
+  .fact-strip-copy span[aria-hidden='true'] {
+    display: none;
+  }
+
+  .fact-strip-copy span {
+    padding-right: 0;
   }
 
   .sticker-tilt:nth-child(odd),
