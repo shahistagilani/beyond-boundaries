@@ -39,6 +39,27 @@ test('about, submit, and guide pages load', async ({ page }) => {
   await expect(page.getByLabel('Ask the guide')).toBeDisabled()
 })
 
+test('public pages show the fact strip and hand-drawn touches', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.fact-strip')).toContainText('Free to use · No sign-up · Official links only · Nothing about you is stored')
+  await expect(page.locator('.doodle-underline')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Search' })).toBeVisible()
+  await expect(page.locator('.doodle-arrow')).toHaveCount(1)
+
+  await page.goto('/explore')
+  await expect(page.getByRole('heading', { name: 'Find an opportunity that fits you' })).toBeVisible()
+  await expect(page.locator('.doodle-underline')).toHaveCount(1)
+  await expect(page.locator('.fact-strip')).toContainText('Free to use · No sign-up · Official links only · Nothing about you is stored')
+
+  await page.goto('/opportunities/nalsa-internship')
+  await expect(page.getByText(/Verified · /)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Apply on the official site' })).toBeVisible()
+  await expect(page.locator('.verified-stamp')).toBeVisible()
+
+  await page.goto('/admin')
+  await expect(page.locator('.fact-strip')).toHaveCount(0)
+})
+
 test('header nav is About, Explore, and Talk to the guide', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')

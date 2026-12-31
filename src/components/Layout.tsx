@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LogoMark } from './Art'
+import { FactStrip } from './FactStrip'
 
 const links = [
   { to: '/about', label: 'About' },
@@ -10,6 +11,8 @@ const links = [
 
 export function Layout() {
   const [open, setOpen] = useState(false)
+  const location = useLocation()
+  const showFacts = !location.pathname.startsWith('/admin')
 
   useEffect(() => {
     if (!open) return
@@ -80,6 +83,7 @@ export function Layout() {
           </nav>
         ) : null}
       </header>
+      {showFacts ? <FactStrip /> : null}
       <main id="main" className="flex-1">
         <Outlet />
       </main>
